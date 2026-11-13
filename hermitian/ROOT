@@ -1,0 +1,18 @@
+chapter AFP
+
+(* Extension of the main development: Theorem 2.1 for functions of a Hermitian matrix.
+
+   The theory needs the AFP entry Hermitian_Functional_Calculus (submitted October 2026)
+   and, through it, Jordan_Normal_Form, QHLProver and Isabelle_Marries_Dirac.  It is a
+   separate session so that the main session keeps its single AFP dependency.  Isabelle
+   does not permit two sessions to share a directory, which is why this ROOT lives here.
+
+   Build:  tools/build_hermitian.sh AFP_THYS HFC_DIR
+   where AFP_THYS is the "thys" directory of the AFP and HFC_DIR the directory of the
+   Hermitian_Functional_Calculus entry. *)
+session "Sigmoid_Universal_Approximation_Hermitian" = "Sigmoid_Universal_Approximation" +
+  options [timeout = 1800, document = false, quick_and_dirty = false]
+  sessions
+    Hermitian_Functional_Calculus
+  theories
+    Hermitian_Matrix_Approximation

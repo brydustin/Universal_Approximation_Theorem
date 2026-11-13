@@ -117,3 +117,21 @@ Run ./open_sources.sh to open every project theory. Its logic image is Real_and_
 ROOT explicitly sets quick_and_dirty = false and includes Proof_Audit after the capstone. Proof_Audit rejects transitive oracle dependencies, hidden theorem hypotheses, fixed free term variables, and non-definitional project axioms. Short correspondence comments precede every lemma, theorem and corollary declaration.
 
 Verification counts and the final build time are recorded in PAPER_FIXES_TODO.md after the final source build.
+
+## Additions of 2026-11-13
+
+These close gaps between the paper draft and the formalization, and add one extension. None
+is a numbered result of the source paper except the stronger form of Theorem 5.1.
+
+| Paper draft | Isabelle result | Remark |
+|---|---|---|
+| Theorem 5.1 for every sufficiently large weight (the form the draft states) | multivariate_uniform_approximation_all_weights; multivariate_uniform_approximation_sup_all_weights | One N and a threshold w0 such that the bound holds for every w >= w0. The former existence statements are now corollaries. |
+| The recipe of the numerical section | recipe_width, recipe_width_props, sigmoidal_approximation_recipe | Theorem 2.1 with upper bounds for the suprema and a Lipschitz constant in place of the exact suprema and a modulus. |
+| The logistic network of the numerical section | logistic_ln_weight_saturation, logistic_recipe, logistic_recipe_width, logistic_threshold_value, logistic_ln_value | The weight N ln N / (b - a) satisfies the saturation condition; with the recipe's N every parameter is explicit. The tail is exactly 1/N at the source's threshold and 1/(N+1) at ln N. |
+| Analyticity radius | sigmoid_denom_zero, sigmoid_denom_nonzero_disc, sigmoid_holomorphic_disc, sigmoid_no_holomorphic_extension | The complex logistic function is holomorphic on the disc of radius sqrt (c^2 + pi^2) about a real centre c, and no holomorphic function on a larger disc agrees with it. The radius pi of sigmoid_holomorphic is uniform, not sharp; the header comment of Sigmoid_Analytic.thy was corrected. |
+| Hermitian matrices (extension) | hermitian/Hermitian_Matrix_Approximation.thy: mat_fun_uniformly_close, hermitian_sigmoidal_approximation, hermitian_network_entries, hermitian_sigmoid_unit | Separate session Sigmoid_Universal_Approximation_Hermitian (parent: the main session; needs the AFP entry Hermitian_Functional_Calculus). Build with tools/build_hermitian.sh. |
+
+New theory in the main session: Certified_Parameters.thy (imported by the capstone). After
+these additions the main session has 30 theories, 19,888 lines and 491 declared results; the
+audit checks 562 fact entries. Not formalized: the bounds M_f and L for the two numerical
+targets, the evaluation of the recipe in floating point, and the sampled errors.

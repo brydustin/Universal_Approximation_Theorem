@@ -10,9 +10,12 @@ text \<open>
   extension required by \<^const>\<open>has_holo_extension_at\<close> is \<^emph>\<open>the same constant\<close> read at type
   \<^typ>\<open>complex\<close>; no separate complex version is introduced.
 
-  The radius is \<open>\<pi>\<close>, and that is sharp: the poles of \<open>exp z / (1 + exp z)\<close> are exactly the
-  points where \<open>exp z = -1\<close>, i.e. \<open>z = i\<pi>(2k+1)\<close>, all of which are purely imaginary and hence
-  at distance \<open>\<pi>\<close> from every point of the real axis.
+  The extension is holomorphic on the disc of radius \<open>\<pi>\<close> about every real centre, which is
+  what the criterion needs.  The radius \<open>\<pi>\<close> is uniform in the centre, but it is the largest
+  possible only for the centre \<open>0\<close>: the poles of \<open>exp z / (1 + exp z)\<close> are the points where
+  \<open>exp z = -1\<close>, i.e. \<open>z = i\<pi>(2k+1)\<close>, so the poles nearest to a real centre \<open>c\<close> are \<open>i\<pi>\<close> and
+  \<open>-i\<pi>\<close>, at distance \<open>sqrt (c\<^sup>2 + \<pi>\<^sup>2)\<close>.  The last subsection proves that the function is
+  holomorphic on the disc of that radius and has no holomorphic extension to a larger one.
 
   Smoothness (\<open>smooth_sigmoid\<close> in theory \<open>Derivative_Identities_Smoothness\<close>) is obtained there
   from the derivative formula; the route below is independent and also yields it.
@@ -79,6 +82,86 @@ proof -
   have "Ck_on k (sigmoid::real \<Rightarrow> real) UNIV"
     using sigmoid_Cinfinity by (rule Cinfinity_on_imp_Ck_on)
   thus ?thesis by (simp add: Ck_on_real_iff)
+qed
+
+subsection \<open>The largest disc of holomorphy about a real centre\<close>
+
+(* Auxiliary: the zeros of the denominator are purely imaginary, with imaginary part of modulus at least pi. *)
+lemma sigmoid_denom_zero:
+  fixes z :: complex
+  assumes "1 + exp z = 0"
+  shows "Re z = 0" and "pi \<le> \<bar>Im z\<bar>"
+proof -
+  have e: "exp z = -1" using assms by (simp add: add_eq_0_iff)
+  have "exp (Re z) = cmod (exp z)" by simp
+  also have "\<dots> = 1" using e by simp
+  finally show "Re z = 0" by simp
+  show "pi \<le> \<bar>Im z\<bar>"
+  proof (rule ccontr)
+    assume "\<not> pi \<le> \<bar>Im z\<bar>"
+    then have "\<bar>Im z\<bar> < pi" by simp
+    then show False using sigmoid_denom_nonzero[of z] assms by simp
+  qed
+qed
+
+(* Auxiliary: the denominator has no zero in the open disc of radius sqrt (c^2 + pi^2) about c. *)
+lemma sigmoid_denom_nonzero_disc:
+  fixes z :: complex
+  assumes z: "z \<in> ball (complex_of_real c) (sqrt (c\<^sup>2 + pi\<^sup>2))"
+  shows "1 + exp z \<noteq> 0"
+proof
+  assume zero: "1 + exp z = 0"
+  have re: "Re z = 0" and im: "pi \<le> \<bar>Im z\<bar>" using sigmoid_denom_zero[OF zero] by auto
+  have "c\<^sup>2 + pi\<^sup>2 \<le> c\<^sup>2 + (Im z)\<^sup>2"
+    using im pi_ge_zero by (simp add: abs_le_square_iff[symmetric] power2_abs)
+  also have "\<dots> = (cmod (z - complex_of_real c))\<^sup>2"
+    using re by (simp add: cmod_power2)
+  finally have "sqrt (c\<^sup>2 + pi\<^sup>2) \<le> cmod (z - complex_of_real c)"
+    by (simp add: real_le_lsqrt)
+  then show False using z by (simp add: dist_norm norm_minus_commute)
+qed
+
+(* The logistic function, read at type complex, is holomorphic on the disc of radius sqrt (c^2 + pi^2) about c. *)
+lemma sigmoid_holomorphic_disc:
+  "(sigmoid :: complex \<Rightarrow> complex) holomorphic_on ball (complex_of_real c) (sqrt (c\<^sup>2 + pi\<^sup>2))"
+  unfolding sigmoid_def
+  by (intro holomorphic_intros) (auto simp: sigmoid_denom_nonzero_disc)
+
+(* That disc is the largest: no holomorphic function on a larger disc about c agrees with the logistic function. *)
+theorem sigmoid_no_holomorphic_extension:
+  assumes r: "sqrt (c\<^sup>2 + pi\<^sup>2) < r"
+  shows "\<not> (\<exists>g. g holomorphic_on ball (complex_of_real c) r \<and>
+            (\<forall>z \<in> ball (complex_of_real c) (sqrt (c\<^sup>2 + pi\<^sup>2)). g z = sigmoid z))"
+proof
+  assume "\<exists>g. g holomorphic_on ball (complex_of_real c) r \<and>
+            (\<forall>z \<in> ball (complex_of_real c) (sqrt (c\<^sup>2 + pi\<^sup>2)). g z = sigmoid z)"
+  then obtain g where g: "g holomorphic_on ball (complex_of_real c) r"
+    and eq: "\<And>z. z \<in> ball (complex_of_real c) (sqrt (c\<^sup>2 + pi\<^sup>2)) \<Longrightarrow> g z = sigmoid z" by blast
+  define R where "R = sqrt (c\<^sup>2 + pi\<^sup>2)"
+  define p :: complex where "p = \<i> * complex_of_real pi"
+  have R_pos: "0 < R" unfolding R_def using pi_gt_zero by (simp add: add_nonneg_pos)
+  have dist_p: "dist p (complex_of_real c) = R"
+    unfolding R_def p_def dist_norm cmod_def by (simp add: power2_eq_square)
+  have p_in: "p \<in> cball (complex_of_real c) R" using dist_p by (simp add: dist_commute)
+  have sub: "cball (complex_of_real c) R \<subseteq> ball (complex_of_real c) r"
+    using r unfolding R_def by auto
+  define F where "F = (\<lambda>z. g z * (1 + exp z) - exp z)"
+  have contF: "continuous_on (cball (complex_of_real c) R) F"
+    unfolding F_def
+    by (intro continuous_intros continuous_on_subset[OF holomorphic_on_imp_continuous_on[OF g] sub])
+  have zeroF: "F z = 0" if z: "z \<in> ball (complex_of_real c) R" for z
+  proof -
+    have nz: "1 + exp z \<noteq> 0" using sigmoid_denom_nonzero_disc z unfolding R_def by blast
+    have "g z = sigmoid z" using eq z unfolding R_def by blast
+    then show ?thesis unfolding F_def sigmoid_def using nz by simp
+  qed
+  have "F p = 0"
+  proof (rule continuous_constant_on_closure[OF _ zeroF])
+    show "continuous_on (closure (ball (complex_of_real c) R)) F" using contF R_pos by simp
+    show "p \<in> closure (ball (complex_of_real c) R)" using p_in R_pos by simp
+  qed
+  moreover have "exp p = -1" unfolding p_def by (simp add: exp_Euler)
+  ultimately show False unfolding F_def by simp
 qed
 
 end

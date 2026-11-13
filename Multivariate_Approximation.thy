@@ -2063,8 +2063,8 @@ text \<open>
   locates the active column \<open>k\<close> and height \<open>j\<close>, and \<open>H_1\<close> + \<open>H_2\<close> combine via the triangle
   inequality to give \<open><\<epsilon>/2+\<epsilon>/2=\<epsilon>\<close>.
 \<close>
-(* Theorem 5.1: endpoint-sampling operator of equation (5.1). *)
-theorem multivariate_uniform_approximation:
+(* Theorem 5.1 for every sufficiently large weight: endpoint-sampling operator of equation (5.1). *)
+theorem multivariate_uniform_approximation_all_weights:
   fixes a b :: real and f :: "(real, 'n::finite) vec \<Rightarrow> real" and r0 :: "'n::finite"
   fixes \<sigma> :: "real \<Rightarrow> real"
   assumes sigmoidal_function: "sigmoidal \<sigma>"
@@ -2072,8 +2072,8 @@ theorem multivariate_uniform_approximation:
   assumes a_lt_b: "a < b"
   assumes f_cont_on: "continuous_on {z. \<forall>r. z $ r \<in> {a..b}} f"
   assumes eps_pos: "(\<epsilon> :: real) > 0"
-  shows "\<exists>N w. N > 0 \<and> w > 0 \<and>
-           (\<forall>z. (\<forall>r. z $ r \<in> {a..b}) \<longrightarrow>
+  shows "\<exists>N w0. N > 0 \<and> w0 > 0 \<and>
+           (\<forall>w \<ge> w0. \<forall>z. (\<forall>r. z $ r \<in> {a..b}) \<longrightarrow>
               \<bar>multivariate_network \<sigma> f r0 (unif_part a b N) N w z - f z\<bar> < \<epsilon>)"
 proof -
   text \<open>\<open>S\<close>, the sup of \<open>|\<sigma>|\<close>, and \<open>\<eta>\<close> chosen so that \<open>(1+S)\<eta><\<epsilon>/2\<close> (\<open>H_2\<close>'s bound).\<close>
@@ -2150,12 +2150,6 @@ proof -
                      norm (z' - q) \<ge> h / 2 \<longrightarrow>
                      \<bar>\<sigma> (w * s * norm (z' - q)) - (if s = 1 then 1 else 0)\<bar> < \<epsilon>'"
     using \<omega>_spec by (rule conjunct2)
-  define w where "w = \<omega>"
-  have w_pos: "w > 0" unfolding w_def using \<omega>_pos .
-  have step0: "\<forall>z' q :: (real, 'n) vec. \<forall>s::real. s = 1 \<or> s = -1 \<longrightarrow>
-                 norm (z' - q) \<ge> h / 2 \<longrightarrow> \<bar>\<sigma> (w * s * norm (z' - q)) - (if s = 1 then 1 else 0)\<bar> < \<epsilon>'"
-    using \<omega>_prop unfolding w_def by simp
-
   have f_bound: "\<And>p. (\<forall>r. p $ r \<in> {a..b}) \<Longrightarrow> \<bar>f p\<bar> \<le> M"
     using M_prop by blast
   have f_cont: "\<And>p q. (\<forall>r. p $ r \<in> {a..b}) \<Longrightarrow> (\<forall>r. q $ r \<in> {a..b}) \<Longrightarrow> norm (p - q) < \<delta>
@@ -2196,10 +2190,14 @@ proof -
     then show ?thesis unfolding eq1 .
   qed
 
+  text \<open>Every \<open>w \<ge> \<omega>\<close> satisfies the saturation bound, so the estimate holds for all of them.\<close>
   show ?thesis
-  proof (intro exI[where x = N] exI[where x = w] conjI N_pos w_pos allI impI)
-    fix z :: "(real, 'n) vec"
-    assume z_in_box: "\<forall>r. z $ r \<in> {a..b}"
+  proof (intro exI[where x = N] exI[where x = \<omega>] conjI N_pos \<omega>_pos allI impI)
+    fix w :: real and z :: "(real, 'n) vec"
+    assume w_ge: "\<omega> \<le> w" and z_in_box: "\<forall>r. z $ r \<in> {a..b}"
+    have step0: "\<forall>z' q :: (real, 'n) vec. \<forall>s::real. s = 1 \<or> s = -1 \<longrightarrow>
+                 norm (z' - q) \<ge> h / 2 \<longrightarrow> \<bar>\<sigma> (w * s * norm (z' - q)) - (if s = 1 then 1 else 0)\<bar> < \<epsilon>'"
+      using \<omega>_prop w_ge by blast
     obtain k j where k_range: "k \<in> column_index r0 N" and j_range: "j \<in> {1..N}"
       and z_in_column: "in_column r0 xs k z" and z_height: "z $ r0 \<in> {xs ! j .. xs ! (j + 1)}"
       using exists_column_and_height[OF a_lt_b N_pos h_def xs_def z_in_box] by blast
@@ -2253,6 +2251,27 @@ proof -
     show "\<bar>multivariate_network \<sigma> f r0 (unif_part a b N) N w z - f z\<bar> < \<epsilon>"
       unfolding xs_def[symmetric] using final .
   qed
+qed
+
+(* Theorem 5.1: endpoint-sampling operator of equation (5.1). *)
+theorem multivariate_uniform_approximation:
+  fixes a b :: real and f :: "(real, 'n::finite) vec \<Rightarrow> real" and r0 :: "'n::finite"
+  fixes \<sigma> :: "real \<Rightarrow> real"
+  assumes sigmoidal_function: "sigmoidal \<sigma>"
+  assumes bounded_sigmoidal: "bounded_function \<sigma>"
+  assumes a_lt_b: "a < b"
+  assumes f_cont_on: "continuous_on {z. \<forall>r. z $ r \<in> {a..b}} f"
+  assumes eps_pos: "(\<epsilon> :: real) > 0"
+  shows "\<exists>N w. N > 0 \<and> w > 0 \<and>
+           (\<forall>z. (\<forall>r. z $ r \<in> {a..b}) \<longrightarrow>
+              \<bar>multivariate_network \<sigma> f r0 (unif_part a b N) N w z - f z\<bar> < \<epsilon>)"
+proof -
+  obtain N w0 where N: "N > 0" and w0: "w0 > 0"
+    and all: "\<forall>w \<ge> w0. \<forall>z. (\<forall>r. z $ r \<in> {a..b}) \<longrightarrow>
+              \<bar>multivariate_network \<sigma> f r0 (unif_part a b N) N w z - f z\<bar> < \<epsilon>"
+    using multivariate_uniform_approximation_all_weights
+      [OF sigmoidal_function bounded_sigmoidal a_lt_b f_cont_on eps_pos] by blast
+  show ?thesis by (intro exI[where x = N] exI[where x = w0]) (use N w0 all in auto)
 qed
 
 text \<open>
@@ -2613,6 +2632,34 @@ proof -
       ` {z. \<forall>r. z$r \<in> {a..b}}) < e"
     by (rule strict_sup_from_half_bound[OF ne e]) (use bd in auto)
   show ?thesis by (intro exI[where x=N] exI[where x=w]) (use N w sup in simp)
+qed
+
+(* Theorem 5.1: strict supremum formulation for every sufficiently large weight. *)
+theorem multivariate_uniform_approximation_sup_all_weights:
+  fixes f :: "(real, 'n::finite) vec \<Rightarrow> real" and r0 :: 'n
+  assumes sig: "sigmoidal \<sigma>" and bnd: "bounded_function \<sigma>"
+    and ab: "a < b" and fc: "continuous_on {z. \<forall>r. z$r \<in> {a..b}} f"
+    and e: "0 < e"
+  shows "\<exists>N w0. 0 < N \<and> 0 < w0 \<and> (\<forall>w\<ge>w0.
+    Sup ((\<lambda>z. \<bar>multivariate_network \<sigma> f r0 (unif_part a b N) N w z-f z\<bar>)
+      ` {z. \<forall>r. z$r \<in> {a..b}}) < e)"
+proof -
+  have e2: "0 < e/2" using e by simp
+  obtain N w0 where N: "0 < N" and w0: "0 < w0"
+    and bd: "\<forall>w\<ge>w0. \<forall>z. (\<forall>r. z$r \<in> {a..b}) \<longrightarrow>
+      \<bar>multivariate_network \<sigma> f r0 (unif_part a b N) N w z-f z\<bar> < e/2"
+    using multivariate_uniform_approximation_all_weights[OF sig bnd ab fc e2] by blast
+  have ne: "{z :: (real, 'n) vec. \<forall>r. z$r \<in> {a..b}} \<noteq> {}"
+    using ab by (auto intro!: exI[where x="\<chi> r. a"])
+  have sup: "\<forall>w\<ge>w0. Sup ((\<lambda>z. \<bar>multivariate_network \<sigma> f r0 (unif_part a b N) N w z-f z\<bar>)
+      ` {z. \<forall>r. z$r \<in> {a..b}}) < e"
+  proof (intro allI impI)
+    fix w :: real assume w: "w0 \<le> w"
+    show "Sup ((\<lambda>z. \<bar>multivariate_network \<sigma> f r0 (unif_part a b N) N w z-f z\<bar>)
+      ` {z. \<forall>r. z$r \<in> {a..b}}) < e"
+      by (rule strict_sup_from_half_bound[OF ne e]) (use bd w in auto)
+  qed
+  show ?thesis by (intro exI[where x=N] exI[where x=w0]) (use N w0 sup in simp)
 qed
 
 (* Equation (5.1), translated coordinates: each coordinate interval has its own origin. *)

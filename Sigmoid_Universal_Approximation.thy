@@ -26,6 +26,7 @@ theory Sigmoid_Universal_Approximation
           Theorem_5_2_Counterexample
           Translated_Lp_Approximation
           Numerical_examples
+          Certified_Parameters
 begin
 
 end

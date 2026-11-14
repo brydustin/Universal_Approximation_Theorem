@@ -48,149 +48,69 @@ qed
              https://analyticphysics.com/Mathematical%20Methods/Multiple%20Derivatives%20of%20the%20Sigmoid%20Function.htm *)
 
 text \<open>
-  Here we present the proof of the general \(n\)\-th derivative of the sigmoid
-  function as given in the paper “On the Derivatives of the Sigmoid” by
-  Ali A.~Minai and Ronald D.~Williams~\cite{MINAI1993845}.  Their original
-  derivation is natural and intuitive, guiding the reader step by step to
-  the closed-form expression if one did not know it in advance.  By contrast,
-  our Isabelle formalisation assumes the final formula up front and then
-  proves it directly by induction.  Crucially, we make essential use of
-  Stirling numbers of the second kind—as formalised in the session
-  “Basic combinatorics in Isabelle/HOL (and the Archive of Formal Proofs)” by Amine Chaieb,
-  Florian Haftmann,  Lukas Bulwahn, and Manuel Eberl.
+  The closed form of the \(n\)-th derivative of the logistic function is due to Minai and
+  Williams~\cite{MINAI1993845}.  It is proved here by induction on \(n\), with the recurrence
+  of the Stirling numbers of the second kind from the session \<open>HOL-Combinatorics\<close>.
 \<close>
+
+(* Auxiliary for the derivative formula: summation by parts for the powers of s. *)
+lemma power_sum_shift:
+  fixes c :: "nat \<Rightarrow> real" and s :: real
+  shows "(\<Sum>k = 1..N. real k * c k * (s ^ k - s ^ (k + 1)))
+       = (\<Sum>k = 1..N+1. (real k * c k - real (k - 1) * c (k - 1)) * s ^ k)
+         - real (N + 1) * c (N + 1) * s ^ (N + 1)"
+  by (induction N) (simp_all add: algebra_simps)
 
 (* Supplementary logistic derivative identity for Section 6; no separate paper label. *)
 theorem nth_derivative_sigmoid:
-  "\<And>x::real. (deriv ^^ n) sigmoid x = 
+  "\<And>x::real. (deriv ^^ n) sigmoid x =
     (\<Sum>k = 1..n+1. (-1)^(k+1) * fact (k - 1) * Stirling (n+1) k * (sigmoid x)^k)"
 proof (induct n)
   case 0
-  show ?case
-    by simp
+  show ?case by simp
 next
-  fix n and x :: real
-  assume induction_hypothesis: 
-    "\<And>x::real. (deriv ^^ n) sigmoid x = 
-         (\<Sum>k = 1..n+1. (-1)^(k+1) * fact (k - 1) * Stirling (n+1) k * (sigmoid x)^k)"
-  show "(deriv ^^ (Suc n)) sigmoid x = 
-          (\<Sum>k = 1..(Suc n)+1. (-1)^(k+1) * fact (k - 1) * Stirling ((Suc n)+1) k * (sigmoid x)^k)"
+  case (Suc n x)
+  define c :: "nat \<Rightarrow> real" where "c k = (-1)^(k+1) * fact (k - 1) * real (Stirling (n+1) k)" for k
+  define d :: "nat \<Rightarrow> real" where "d k = (-1)^(k+1) * fact (k - 1) * real (Stirling (n+2) k)" for k
+  define s where "s = sigmoid x"
+  have IH: "(deriv ^^ n) sigmoid = (\<lambda>w. \<Sum>k = 1..n+1. c k * sigmoid w ^ k)"
+    unfolding c_def using Suc by (simp add: fun_eq_iff)
+  have dterm: "((\<lambda>w. c k * sigmoid w ^ k) has_real_derivative
+      c k * (real k * (sigmoid x * (1 - sigmoid x) * sigmoid x ^ (k - Suc 0)))) (at x)" for k
+    by (intro DERIV_cmult DERIV_power sigmoid_derivative')
+  have der: "((\<lambda>w. \<Sum>k = 1..n+1. c k * sigmoid w ^ k) has_real_derivative
+      (\<Sum>k = 1..n+1. c k * (real k * (sigmoid x * (1 - sigmoid x) * sigmoid x ^ (k - Suc 0))))) (at x)"
+    by (intro DERIV_sum dterm)
+  have simp_term: "c k * (real k * (s * (1 - s) * s ^ (k - Suc 0))) = real k * c k * (s ^ k - s ^ (k + 1))"
+    if k1: "k \<in> {1..n+1}" for k
   proof -
-      
-    (*Auxillary facts: *)
-
-    have sigmoid_pwr_rule: "\<And>k. deriv (\<lambda>v. (sigmoid v)^k) x = k * (sigmoid x)^(k - 1) * deriv (\<lambda>u. sigmoid u) x"
-        by (subst deriv_pow, simp add: sigmoid_differentiable', simp)
-    have index_shift: "(\<Sum>j = 1..n+1. ((-1)^(j+1+1) * fact (j - 1) * Stirling (n+1) j * j * ((sigmoid x)^(j+1)))) = 
-                          (\<Sum>j = 2..n+2. (-1)^(j+1) * fact (j - 2) * Stirling (n+1) (j - 1) * (j - 1) * (sigmoid x)^j)"
-      by (rule sum.reindex_bij_witness[of _ "\<lambda>j. j -1" "\<lambda>j. j + 1"], simp_all, auto)
-
-    have simplified_terms: "(\<Sum>k = 1..n+1. ((-1)^(k+1) * fact (k - 1) * Stirling (n+1) k * k * (sigmoid x)^k) +
-                                           ((-1)^(k+1) * fact (k - 2) * Stirling (n+1) (k-1) * (k-1) * (sigmoid x)^k)) = 
-                            (\<Sum>k = 1..n+1. ((-1)^(k+1) * fact (k - 1) * Stirling (n+2) k *  (sigmoid x)^k))"
-    proof - 
-      have equal_terms: "\<forall> (k::nat) \<ge> 1.
-       ((-1)^(k+1) * fact (k - 1) * Stirling (n+1) k * k * (sigmoid x)^k) +
-       ((-1)^(k+1) * fact (k - 2) * Stirling (n+1) (k-1) * (k-1) * (sigmoid x)^k) = 
-       ((-1)^(k+1) * fact (k - 1) * Stirling (n+2) k * (sigmoid x)^k)"
-
-      proof(clarify)
-        fix k::nat
-        assume "1 \<le> k"
-
-        have "real_of_int ((- 1) ^ (k + 1) * fact (k - 1) * int (Stirling (n + 1) k) * int k) * sigmoid x ^ k +
-              real_of_int ((- 1) ^ (k + 1) * fact (k - 2) * int (Stirling (n + 1) (k - 1)) * int (k - 1)) * sigmoid x ^ k =
-              real_of_int (((- 1) ^ (k + 1) * ((fact (k - 1) * int (Stirling (n + 1) k) * int k) +
-                                       (fact (k - 2) * int (Stirling (n + 1) (k - 1)) * int (k - 1))))) * sigmoid x ^ k"
-          by (metis (mono_tags, opaque_lifting) ab_semigroup_mult_class.mult_ac(1) distrib_left mult.commute of_int_add)
-        also have "... = real_of_int (((- 1) ^ (k + 1) * ((fact (k - 1) * int (Stirling (n + 1) k) * int k) +
-                                                  ((int (k - 1) * fact (k - 2)) * int (Stirling (n + 1) (k - 1)))))) * sigmoid x ^ k"
-              by (simp add: ring_class.ring_distribs(1))
-        also have "... = real_of_int (((- 1) ^ (k + 1) * ((fact (k - 1) * int (Stirling (n + 1) k) * int k) +
-                                                  (fact (k - 1) * int (Stirling (n + 1) (k - 1)))))) * sigmoid x ^ k"
-          by (smt (verit, ccfv_threshold) Stirling.simps(3) add.commute diff_diff_left fact_num_eq_if mult_eq_0_iff of_nat_eq_0_iff one_add_one plus_1_eq_Suc)
-        also have "... = real_of_int (((- 1) ^ (k + 1) * fact (k - 1)*
-                              ( Stirling (n + 1) k *  k +    Stirling (n + 1) (k - 1)  )  )) * sigmoid x ^ k"
-          by (simp add: distrib_left)
-        also have "... = real_of_int ((- 1) ^ (k + 1) * fact (k - 1) * int (Stirling (n + 2) k)) * sigmoid x ^ k"
-          by (smt (z3) Stirling.simps(4) Suc_eq_plus1 \<open>1 \<le> k\<close> add.commute le_add_diff_inverse mult.commute nat_1_add_1 plus_nat.simps(2))
-        finally show "real_of_int ((- 1) ^ (k + 1) * fact (k - 1) * int (Stirling (n + 1) k) * int k) * sigmoid x ^ k +
-         real_of_int ((- 1) ^ (k + 1) * fact (k - 2) * int (Stirling (n + 1) (k - 1)) * int (k - 1)) * sigmoid x ^ k =
-         real_of_int ((- 1) ^ (k + 1) * fact (k - 1) * int (Stirling (n + 2) k)) * sigmoid x ^ k".
-      qed     
-      from equal_terms show ?thesis
-        by simp
-    qed
-
-    (*Main Goal: *)
-
-    have "(deriv ^^ (Suc n)) sigmoid x = deriv (\<lambda> w. (deriv ^^ n) sigmoid w) x"
-      by simp    
-    also have "... = deriv (\<lambda> w.\<Sum>k = 1..n+1. (-1)^(k+1) * fact (k - 1) * Stirling (n+1) k * (sigmoid w)^k) x"
-      using induction_hypothesis by presburger
-    also have "... = (\<Sum>k = 1..n+1. deriv (\<lambda>w. (-1)^(k+1) * fact (k - 1) * Stirling (n+1) k * (sigmoid w)^k) x)"
-      by (rule deriv_sum, metis(mono_tags) DERIV_chain2 DERIV_cmult_Id field_differentiable_def field_differentiable_power sigmoid_differentiable')
-    also have "... = (\<Sum>k = 1..n+1. (-1)^(k+1) * fact (k - 1) * Stirling (n+1) k * deriv (\<lambda>w. (sigmoid w)^k) x)"
-      by(subst deriv_cmult, auto, simp add: field_differentiable_power sigmoid_differentiable')
-    also have "... = (\<Sum>k = 1..n+1. (-1)^(k+1) * fact (k - 1) * Stirling (n+1) k * (k * (sigmoid x)^(k - 1) * deriv (\<lambda>u. sigmoid u) x))"
-      using sigmoid_pwr_rule by presburger
-    also have "... = (\<Sum>k = 1..n+1. (-1)^(k+1) * fact (k - 1) * Stirling (n+1) k * (k * (sigmoid x)^(k - 1) * (sigmoid x * (1 - sigmoid x))))"
-      using sigmoid_derivative by presburger
-    also have "... = (\<Sum>k = 1..n+1. (-1)^(k+1) * fact (k - 1) * Stirling (n+1) k * (k * ((sigmoid x)^(k - 1) * (sigmoid x)^1) * (1 - sigmoid x)))"
-      by (simp add: mult.assoc)
-    also have "... = (\<Sum>k = 1..n+1. (-1)^(k+1) * fact (k - 1) * Stirling (n+1) k * (k * (sigmoid x)^(k-1+1) * (1 - sigmoid x)))"
-      by (metis (no_types, lifting) power_add)
-    also have "... = (\<Sum>k = 1..n+1. (-1)^(k+1) * fact (k - 1) * Stirling (n+1) k * (k * (sigmoid x)^k * (1  -sigmoid x)))"
-      by fastforce
-    also have "... = (\<Sum>k = 1..n+1. (    (-1)^(k+1) * fact (k - 1) * Stirling (n+1) k * (k * (sigmoid x)^k)) * (1 + -sigmoid x))"
-      by (simp add: ab_semigroup_mult_class.mult_ac(1))
-    also have "... = (\<Sum>k = 1..n+1. (    (-1)^(k+1) * fact (k - 1) * Stirling (n+1) k * (k * (sigmoid x)^k)) *1 +
-                                    ((    (-1)^(k+1) * fact (k - 1) * Stirling (n+1) k * (k * (sigmoid x)^k)) * (-sigmoid x)))"
-      by (meson vector_space_over_itself.scale_right_distrib)
-    also have "... = (\<Sum>k = 1..n+1. (    (-1)^(k+1) * fact (k - 1) * Stirling (n+1) k * (k * (sigmoid x)^k))  +
-                                    (    (-1)^(k+1) * fact (k - 1) * Stirling (n+1) k * (k * (sigmoid x)^k)) * (-sigmoid x))"
-      by simp
-    also have "... = (\<Sum>k = 1..n+1. (-1)^(k+1) * fact (k - 1) * Stirling (n+1) k * (k * (sigmoid x)^k))  +
-                     (\<Sum>k = 1..n+1. ((-1)^(k+1) * fact (k - 1) * Stirling (n+1) k * (k * (sigmoid x)^k)) * (-sigmoid x))"
-      by (metis (no_types) sum.distrib)
-    also have "... = (\<Sum>k = 1..n+1. (-1)^(k+1) * fact (k - 1) * Stirling (n+1) k * (k * (sigmoid x)^k))  +
-                     (\<Sum>k = 1..n+1. ((-1)^(k+1) * fact (k - 1) * Stirling (n+1) k * k * ((sigmoid x)^k * (-sigmoid x))))"
-      by (simp add: mult.commute mult.left_commute)
-    also have "... = (\<Sum>k = 1..n+1. (-1)^(k+1) * fact (k - 1) * Stirling (n+1) k * (k * (sigmoid x)^k))  +
-                     (\<Sum>j = 1..n+1. ((-1)^(j+1+1) * fact (j - 1) * Stirling (n+1) j * j * ((sigmoid x)^(j+1))))"
-      by (simp add: mult.commute)
-    also have "... = (\<Sum>k = 1..n+1. (-1)^(k+1) * fact (k - 1) * Stirling (n+1) k * (k * (sigmoid x)^k)) +
-                     (\<Sum>j = 2..n+2. (-1)^(j+1) * fact (j - 2) * Stirling (n+1) (j - 1) * (j - 1) * (sigmoid x)^j)"
-      using index_shift by presburger
-    also have "... = (\<Sum>k = 1..n+1. (-1)^(k+1) * fact (k - 1) * Stirling (n+1) k * k * (sigmoid x)^k) +
-                      0 +
-                     (\<Sum>j = 2..n+2. (-1)^(j+1) * fact (j - 2) * Stirling (n+1) (j - 1) * (j - 1) * (sigmoid x)^j)"
-      by (smt (verit, ccfv_SIG) ab_semigroup_mult_class.mult_ac(1) of_int_mult of_int_of_nat_eq sum.cong)
-    also have "... = (\<Sum>k = 1..n+1. (-1)^(k+1) * fact (k - 1) * Stirling (n+1) k * k * (sigmoid x)^k)  +
-                                   ((-1)^(1+1) * fact (1 - 2) * Stirling (n+1) (1 - 1) * (1 - 1) * (sigmoid x)^1 ) +
-                     (\<Sum>k = 2..n+2. (-1)^(k+1) * fact (k - 2) * Stirling (n+1) (k - 1) * (k  -1) * (sigmoid x)^k )"
-      by simp
-    also have "... = (\<Sum>k = 1..n+1. (-1)^(k+1) * fact (k - 1) * Stirling (n+1) k * k * (sigmoid x)^k)  +
-                     (\<Sum>k = 1..n+2. (-1)^(k+1) * fact (k - 2) * Stirling (n+1) (k-1) * (k-1) * (sigmoid x)^k)"
-      by (smt (verit) Suc_eq_plus1 Suc_leI add_Suc_shift add_cancel_left_left cancel_comm_monoid_add_class.diff_cancel nat_1_add_1 of_nat_0 sum.atLeast_Suc_atMost zero_less_Suc)
-   also have "... = (\<Sum>k = 1..n+1. (-1)^(k+1) * fact (k - 1) * Stirling (n+1) k * k * (sigmoid x)^k) +
-                     (\<Sum>k = 1..n+1. (-1)^(k+1) * fact (k - 2) * Stirling (n+1) (k-1) * (k-1) * (sigmoid x)^k) +
-               ((-1)^((n+2)+1) * fact ((n+2) - 2) * Stirling (n+1) ((n+2)-1) * ((n+2)-1) * (sigmoid x)^(n+2))"
-      by simp
-    also have "... = (\<Sum>k = 1..n+1. ((-1)^(k+1) * fact (k - 1) * Stirling (n+1) k * k * (sigmoid x)^k) +
-                                    ((-1)^(k+1) * fact (k - 2) * Stirling (n+1) (k-1) * (k-1) * (sigmoid x)^k)) +
-                   ((-1)^((n+2)+1) * fact ((n+2) - 2) * Stirling (n+1) ((n+2)-1) * ((n+2)-1) * (sigmoid x)^(n+2))"
-      by (metis (no_types) sum.distrib)
-    also have "... = (\<Sum>k = 1..n+1. ((-1)^(k+1) * fact (k - 1) * Stirling (n+2) k *  (sigmoid x)^k)) +
-                                    ((-1)^((n+2)+1) * fact ((n+2) - 2) * Stirling (n+1) ((n+2)-1) * ((n+2)-1) * (sigmoid x)^(n+2))"
-      using simplified_terms by presburger   
-    also have "... = (\<Sum>k = 1..n+1. ((-1)^(k+1) * fact (k - 1) * Stirling ((Suc n) + 1) k *  (sigmoid x)^k)) +
-        (\<Sum>k = Suc n + 1..Suc n + 1.((-1)^(k+1) * fact (k - 1) * Stirling ((Suc n) + 1) k  * (sigmoid x)^(k)))"
-      by(subst atLeastAtMost_singleton,  simp)   
-    also have "... = (\<Sum>k = 1..(Suc n)+1. (-1)^(k+1) * fact (k - 1) * Stirling ((Suc n)+1) k * (sigmoid x)^k)"
-      by (subst sum.cong[where B="{1..n + 1}", where h = "\<lambda>k. ((-1)^(k+1) * fact (k - 1) * Stirling ((Suc n) + 1) k  * (sigmoid x)^(k))"], simp_all)
-    finally show ?thesis.
+    obtain m where "k = Suc m" using k1 by (cases k) auto
+    then show ?thesis by (simp add: algebra_simps)
   qed
+  have rec: "d k = real k * c k - real (k - 1) * c (k - 1)" if k1: "k \<in> {1..n+2}" for k
+  proof -
+    obtain m where k: "k = Suc m" using k1 by (cases k) auto
+    show ?thesis
+    proof (cases m)
+      case 0
+      then show ?thesis unfolding k c_def d_def by simp
+    next
+      case (Suc j)
+      then show ?thesis unfolding k c_def d_def by (simp add: algebra_simps)
+    qed
+  qed
+  have top: "c (n + 2) = 0" unfolding c_def by simp
+  have "(deriv ^^ Suc n) sigmoid x = deriv (\<lambda>w. \<Sum>k = 1..n+1. c k * sigmoid w ^ k) x"
+    by (simp add: IH)
+  also have "\<dots> = (\<Sum>k = 1..n+1. c k * (real k * (s * (1 - s) * s ^ (k - Suc 0))))"
+    unfolding s_def by (rule DERIV_imp_deriv[OF der])
+  also have "\<dots> = (\<Sum>k = 1..n+1. real k * c k * (s ^ k - s ^ (k + 1)))"
+    by (rule sum.cong[OF refl simp_term])
+  also have "\<dots> = (\<Sum>k = 1..n+2. (real k * c k - real (k - 1) * c (k - 1)) * s ^ k)"
+    using power_sum_shift[of c s "n + 1"] top by simp
+  also have "\<dots> = (\<Sum>k = 1..n+2. d k * s ^ k)"
+    by (rule sum.cong[OF refl]) (simp add: rec)
+  finally show ?case unfolding d_def s_def by simp
 qed
 
 (* Supplementary logistic derivative identity for Section 6; no separate paper label. *)
@@ -240,7 +160,7 @@ text \<open>
   keep our own small definition here, directly in terms of the library's \<open>C_k_on\<close>.
   Smooth\_Manifolds supplies an unrelated Smooth.smooth\_on whose arguments come in the
   opposite order, and its fact \<open>smooth_on_def\<close> shadows ours in any theory that also
-  imports \<^file>\<open>Mollifiers.thy\<close>; such theories must qualify the name.
+  imports \<^file>\<open>Mollifiers_Lp/Mollifiers.thy\<close>; such theories must qualify the name.
 \<close>
 definition smooth_on :: "(real \<Rightarrow> real) \<Rightarrow> real set \<Rightarrow> bool" where
   "smooth_on f U \<equiv> \<forall>k. C_k_on k f U"

@@ -1,7 +1,7 @@
 section \<open>Constructive Multivariate Approximation\<close>
 
 theory Multivariate_Approximation
-  imports Universal_Approximation_1d Partition_Facts Lp_Inequalities
+  imports Universal_Approximation_1d Partition_Facts "Mollifiers_Lp.Lp_Inequalities"
 begin
 
 text \<open>
@@ -34,8 +34,8 @@ text \<open>
 \<close>
 
 text \<open>
-  Lemma 5.1, generalized: the sigmoidal saturation lemma of Lemma 2.1 (\<open>sigmoidal_uniform_approximation\<close>
-  in theory Asymptotic\_Qualitative\_Properties) depends only on the scalar quantity \<open>w \<sqdot> d\<close>
+  Lemma 5.1, generalized: the saturation of Lemma 2.1 (\<open>sigmoidal_saturated\<close> in theory
+  Sigmoidal\_Functions) depends only on the scalar quantity \<open>w \<sqdot> d\<close>
   tending to \<open>\<plusminus>\<infinity>\<close>, not on the ambient space at all.  Replacing the signed real difference
   \<open>x - x_k\<close> by the (always nonnegative) distance
   \<open>\<parallel>x-p_k\<parallel>\<close> merges Lemma 2.1's two hypotheses \<open>x-x_k\<ge>h\<close> / \<open>x-x_k\<le>-h\<close> into the single
@@ -52,55 +52,23 @@ lemma sigmoidal_uniform_approximation_dist:
   shows "\<exists>(\<omega>::real)>0. \<forall>w\<ge>\<omega>. \<forall>k<length ps. \<forall>x::'a. norm (x - ps ! k) \<ge> h \<longrightarrow>
            \<bar>\<sigma> (w * norm (x - ps ! k)) - 1\<bar> < \<epsilon> \<and> \<bar>\<sigma> (- w * norm (x - ps ! k))\<bar> < \<epsilon>"
 proof -
-  have lim_at_top: "(\<sigma> \<longlongrightarrow> 1) at_top"
-    using sigmoidal_function unfolding sigmoidal_def by simp
-  then obtain Ntop where Ntop_def: "\<forall>t \<ge> Ntop. \<bar>\<sigma> t - 1\<bar> < \<epsilon>"
-    using eps_pos tendsto_at_top_epsilon_def by blast
-
-  have lim_at_bot: "(\<sigma> \<longlongrightarrow> 0) at_bot"
-    using sigmoidal_function unfolding sigmoidal_def by simp
-  then obtain Nbot where Nbot_def: "\<forall>t \<le> Nbot. \<bar>\<sigma> t\<bar> < \<epsilon>"
-    using eps_pos tendsto_at_bot_epsilon_def by fastforce
-
-  obtain \<omega> where \<omega>_def: "\<omega> = max (max 1 (Ntop / h)) (-Nbot / h)"
-    by blast
-  then have \<omega>_pos: "0 < \<omega>"
-    using h_pos by simp
-
-  show ?thesis
-  proof (intro exI[where x = \<omega>] allI impI conjI insert \<omega>_pos)
-    fix w :: real and k :: nat and x :: 'a
-    assume w_ge_\<omega>: "\<omega> \<le> w"
-    assume k_bound: "k < length ps"
-    assume d_ge_h: "norm (x - ps ! k) \<ge> h"
-
-    have wh_ge_Ntop: "w * h \<ge> Ntop"
-      using \<omega>_def h_pos pos_divide_le_eq w_ge_\<omega> by auto
-    have wd_ge_wh: "w * norm (x - ps ! k) \<ge> w * h"
-      using d_ge_h \<omega>_pos w_ge_\<omega> by (simp add: mult_left_mono)
-    then have wd_ge_Ntop: "w * norm (x - ps ! k) \<ge> Ntop"
-      using wh_ge_Ntop by linarith
-    then show "\<bar>\<sigma> (w * norm (x - ps ! k)) - 1\<bar> < \<epsilon>"
-      using Ntop_def by blast
-
-    have neg_wh_le_Nbot: "- w * h \<le> Nbot"
+  have e2: "0 < \<epsilon> / 2" using eps_pos by simp
+  obtain \<omega> where \<omega>: "0 < \<omega>" and sat: "\<forall>w\<ge>\<omega>. saturated \<sigma> w h (\<epsilon> / 2)"
+    using sigmoidal_saturated[OF sigmoidal_function e2 h_pos] by blast
+  have "\<bar>\<sigma> (w * norm (x - ps ! k)) - 1\<bar> < \<epsilon> \<and> \<bar>\<sigma> (- w * norm (x - ps ! k))\<bar> < \<epsilon>"
+    if w: "\<omega> \<le> w" and d: "h \<le> norm (x - ps ! k)" for w k and x :: 'a
+  proof -
+    have s: "saturated \<sigma> w h (\<epsilon> / 2)" using sat w by blast
+    have "\<bar>\<sigma> (w * norm (x - ps ! k)) - 1\<bar> \<le> \<epsilon> / 2"
+      using s d unfolding saturated_def by blast
+    moreover have "\<bar>\<sigma> (w * (- norm (x - ps ! k)))\<bar> \<le> \<epsilon> / 2"
     proof -
-      have "- Nbot / h \<le> \<omega>"
-        unfolding \<omega>_def by (rule max.cobounded2)
-      then have "- Nbot / h \<le> w"
-        using w_ge_\<omega> by linarith
-      then have "- Nbot \<le> w * h"
-        by (simp only: pos_divide_le_eq[OF h_pos])
-      then have "- (w * h) \<le> Nbot"
-        by linarith
-      then show ?thesis
-        by (simp only: mult_minus_left)
+      have "- norm (x - ps ! k) \<le> - h" using d by simp
+      then show ?thesis using s unfolding saturated_def by blast
     qed
-    then have neg_wd_le_Nbot: "- w * norm (x - ps ! k) \<le> Nbot"
-      using wd_ge_wh by linarith
-    then show "\<bar>\<sigma> (- w * norm (x - ps ! k))\<bar> < \<epsilon>"
-      using Nbot_def by blast
+    ultimately show ?thesis using eps_pos by simp
   qed
+  then show ?thesis using \<omega> by blast
 qed
 
 text \<open>
@@ -138,20 +106,6 @@ definition grid_point :: "'n::finite \<Rightarrow> real list \<Rightarrow> ('n \
            else (xs ! (k r) + xs ! (k r + 1)) / 2)"
 
 (* Auxiliary for Theorems 5.1-5.4; not separately numbered. *)
-lemma grid_point_r0_zero: "grid_point r0 xs k 0 $ r0 = xs ! 1"
-  unfolding grid_point_def by simp
-
-(* Auxiliary for Theorems 5.1-5.4; not separately numbered. *)
-lemma grid_point_r0_pos:
-  assumes "j > 0"
-  shows "grid_point r0 xs k j $ r0 = (xs ! j + xs ! (j + 1)) / 2"
-  unfolding grid_point_def using assms by simp
-
-(* Auxiliary for Theorems 5.1-5.4; not separately numbered. *)
-lemma grid_point_r0: "grid_point r0 xs k j $ r0 = (if j = 0 then xs ! 1 else (xs ! j + xs ! (j + 1)) / 2)"
-  unfolding grid_point_def by simp
-
-(* Auxiliary for Theorems 5.1-5.4; not separately numbered. *)
 lemma grid_point_other:
   assumes "r \<noteq> r0"
   shows "grid_point r0 xs k j $ r = (xs ! (k r) + xs ! (k r + 1)) / 2"
@@ -175,29 +129,6 @@ definition sigma_anchor :: "'n::finite \<Rightarrow> real list \<Rightarrow> ('n
 (* Auxiliary for Theorems 5.1-5.4; not separately numbered. *)
 lemma sigma_anchor_r0: "sigma_anchor r0 xs k j $ r0 = (xs ! j + xs ! (j + 1)) / 2"
   unfolding sigma_anchor_def by simp
-
-text \<open>
-  \<^const>\<open>grid_point\<close> and \<^const>\<open>sigma_anchor\<close> are the same point at every positive height, and
-  differ only at height zero, where \<^const>\<open>grid_point\<close> returns the boundary node \<open>xs ! 1\<close>
-  instead of the exterior midpoint.  Equation (5.1) uses \<^const>\<open>grid_point\<close> only for
-  \<open>j \<in> {1..N}\<close> and \<^const>\<open>sigma_anchor\<close> for the boundary term, so the network is built from
-  midpoints throughout; the height-zero case of \<^const>\<open>grid_point\<close> is used only inside
-  mesh-arithmetic lemmas.  The bridge below records that identification, so that the two names
-  cannot silently drift apart.
-\<close>
-(* Auxiliary for Theorems 5.1-5.4; not separately numbered. *)
-lemma grid_point_eq_sigma_anchor:
-  assumes j: "0 < j"
-  shows "grid_point r0 xs k j = sigma_anchor r0 xs k j"
-proof -
-  have "\<And>r. grid_point r0 xs k j $ r = sigma_anchor r0 xs k j $ r"
-  proof -
-    fix r
-    show "grid_point r0 xs k j $ r = sigma_anchor r0 xs k j $ r"
-      using j by (cases "r = r0") (simp_all add: grid_point_def sigma_anchor_def)
-  qed
-  then show ?thesis by (simp add: vec_eq_iff)
-qed
 
 (* Auxiliary for Theorems 5.1-5.4; not separately numbered. *)
 lemma sigma_anchor_other:
@@ -243,20 +174,6 @@ definition column_sign :: "'n::finite \<Rightarrow> real list \<Rightarrow> ('n 
      (if in_column r0 xs k z \<and> z $ r0 \<ge> xs ! (j + 1) then 1 else -1)"
 
 text \<open>
-  \<open>column_sign\<close> only ever takes the two values \<open>\<plusminus>1\<close> -- used together with
-  \<open>sigmoidal_uniform_approximation_dist\<close> above (which gives saturation for both \<open>+w\<sqdot>d\<close> and
-  \<open>-w\<sqdot>d\<close> at once) to control the radial basis function term \<open>\<sigma>(w \<sqdot> \<chi> \<sqdot> \<parallel>z-p\<parallel>)\<close> regardless of
-  which of the two cases \<open>z\<close> falls into.
-\<close>
-(* Auxiliary for Theorems 5.1-5.4; not separately numbered. *)
-lemma column_sign_cases: "column_sign r0 xs k j z = 1 \<or> column_sign r0 xs k j z = -1"
-  unfolding column_sign_def by auto
-
-(* Auxiliary for Theorems 5.1-5.4; not separately numbered. *)
-corollary abs_column_sign: "\<bar>column_sign r0 xs k j z\<bar> = 1"
-  unfolding column_sign_def by auto
-
-text \<open>
   The multi-indices ranging over the \<open>N\<^sup>n\<^sup>-\<^sup>1\<close> columns: functions assigning a grid cell
   \<open>k r \<in> {1..N}\<close> to every coordinate \<open>r \<noteq> r0\<close> (the value at \<open>r0\<close> itself is never read by
   \<^const>\<open>grid_point\<close> or \<^const>\<open>column_sign\<close>, so it is left unconstrained by using \<open>Pi\<^sub>E\<close> on
@@ -274,17 +191,6 @@ text \<open>
 (* Auxiliary for Theorems 5.1-5.4; not separately numbered. *)
 lemma finite_column_index: "finite (column_index r0 N)"
   unfolding column_index_def by (intro finite_PiE) auto
-
-text \<open>\<open>column_index\<close> is nonempty whenever there is at least one grid cell per axis.\<close>
-(* Auxiliary for Theorems 5.1-5.4; not separately numbered. *)
-lemma column_index_nonempty:
-  assumes "N \<ge> (1::nat)"
-  shows "column_index r0 N \<noteq> {}"
-proof -
-  have "(\<lambda>r\<in>{r. r \<noteq> r0}. 1) \<in> column_index r0 N"
-    unfolding column_index_def using assms by (auto simp: PiE_def extensional_def)
-  then show ?thesis by blast
-qed
 
 text \<open>
   Two different columns must differ at SOME coordinate \<open>r\<noteq>r0\<close> -- the witness \<open>H_1\<close>'s
@@ -453,8 +359,8 @@ text \<open>
   \<open>r0\<close> and column \<open>k\<close>: the raw telescoping sum \<open>\<Sum>_{j=1}^{m}(f(gp_j)-f(gp_{j-1}))+f(gp_0)\<close>
   along \<open>r0\<close> (with every other coordinate held fixed at column \<open>k\<close>) collapses to \<open>f(gp_m)\<close>,
   exactly the identity the paper's own printed \<open>L_{k\<mu>}\<close> uses implicitly (via "\<open>=f(x_k,y_{\<mu>-1})\<close>",
-  p.185, just above (5.2)) -- proved directly, mirroring \<open>forward_diff_telescope\<close>'s own
-  induction, since it holds for any real-valued function of the grid point, not just \<open>f\<close> itself.
+  p.185, just above (5.2)) -- proved directly by induction, since it holds for any real-valued
+  function of the grid point, not just \<open>f\<close> itself.
 \<close>
 (* Auxiliary for Theorems 5.1-5.4; not separately numbered. *)
 lemma sample_point_telescope:
@@ -476,285 +382,6 @@ next
     unfolding insert_eq by (subst sum.insert) simp_all
   then show ?case
     using Suc.IH by simp
-qed
-
-text \<open>
-  The second building block for \<open>H_2\<close>: two grid points in the same column \<open>k\<close>, at consecutive
-  heights \<open>j\<close> and \<open>j-1\<close> along \<open>r0\<close>, differ ONLY in their \<open>r0\<close>-coordinate (every other
-  coordinate is the same midpoint, since both depend on \<open>k\<close> alone there). For \<open>j\<ge>2\<close> (both
-  heights use the ordinary midpoint formula) that coordinate differs by exactly \<open>h\<close> --
-  generalizing the paper's own implicit \<open>\<parallel>(t_xk,t_yj)-(t_xk,t_y(j-1))\<parallel>=h\<close> (used, e.g., via the
-  node-distance argument leading to (5.2)). The \<open>j=1\<close> case is different (height \<open>0\<close> is now a
-  real node, not a midpoint) and is handled separately below,
-  \<open>grid_point_r0_step_boundary\<close>. Needs \<open>h\<close> as the fixed cell width (\<open>h=(b-a)/N\<close>) and
-  \<open>j\<in>{2,...,N}\<close> so \<open>xs!(j-1)\<close>,\<open>xs!j\<close>,\<open>xs!(j+1)\<close> are valid partition nodes.
-\<close>
-(* Auxiliary for Theorems 5.1-5.4; not separately numbered. *)
-lemma grid_point_r0_step:
-  fixes a b :: real and N :: nat and h :: real and xs :: "real list"
-  fixes r0 :: "'n::finite" and k :: "'n \<Rightarrow> nat" and j :: nat
-  assumes a_lt_b: "a < b" and N_pos: "N > 0"
-  assumes h_def: "h = (b - a) / N" and xs_def: "xs = unif_part a b N"
-  assumes j_range: "j \<in> {2..N}"
-  shows "grid_point r0 xs k j - grid_point r0 xs k (j - 1) = h *\<^sub>R axis r0 1"
-  unfolding vec_eq_iff
-proof
-  fix r :: 'n
-  show "(grid_point r0 xs k j - grid_point r0 xs k (j - 1)) $ r = (h *\<^sub>R axis r0 1) $ r"
-  proof (cases "r = r0")
-    case True
-    have j_eq: "j - 1 + 1 = j" using j_range by simp
-    have jm1_pos: "j - 1 > 0" using j_range by simp
-    have j_pos: "j > 0" using j_range by simp
-    have "grid_point r0 xs k j $ r0 - grid_point r0 xs k (j - 1) $ r0
-        = (xs ! j + xs ! (j + 1)) / 2 - (xs ! (j - 1) + xs ! j) / 2"
-      unfolding grid_point_r0_pos[OF j_pos] grid_point_r0_pos[OF jm1_pos] using j_eq by simp
-    also have "\<dots> = (xs ! (j + 1) - xs ! (j - 1)) / 2"
-      by (simp add: field_simps)
-    also have "\<dots> = h"
-    proof -
-      have s1: "xs ! j - xs ! (j - 1) = h"
-        using difference_of_adj_terms[OF h_def xs_def] j_range by auto
-      have s2: "xs ! (j + 1) - xs ! j = h"
-        using difference_of_adj_terms[OF h_def xs_def, of "j + 1"] j_range by auto
-      from s1 s2 show ?thesis by simp
-    qed
-    finally show ?thesis
-      using True by simp
-  next
-    case False
-    have e1: "grid_point r0 xs k j $ r = (xs ! (k r) + xs ! (k r + 1)) / 2"
-      using grid_point_other[OF False, of xs k j] .
-    have e2: "grid_point r0 xs k (j - 1) $ r = (xs ! (k r) + xs ! (k r + 1)) / 2"
-      using grid_point_other[OF False, of xs k "j - 1"] .
-    have diff0: "grid_point r0 xs k j $ r = grid_point r0 xs k (j - 1) $ r"
-      using e1 e2 by simp
-    have axis0: "(h *\<^sub>R axis r0 1) $ r = 0"
-      using False by (simp add: axis_def)
-    show ?thesis
-      using diff0 axis0 by simp
-  qed
-qed
-
-text \<open>
-  The \<open>j=1\<close> boundary case of the same fact: height \<open>0\<close> is anchored at the real node \<open>xs!1\<close>, not
-  a midpoint, so the step from height \<open>0\<close> to height \<open>1\<close> is only \<open>h/2\<close> (half the ordinary step),
-  matching the paper's own \<open>\<mu>=1\<close> case of \<open>L_{k\<mu>}\<close> using \<open>\<sigma>(\<dots>\<parallel>(x,y)-(t_xk,t_y1)\<parallel>)\<close> directly
-  against the real node \<open>y_0\<close> with no intervening midpoint gap on that side.
-\<close>
-(* Auxiliary for Theorems 5.1-5.4; not separately numbered. *)
-lemma grid_point_r0_step_boundary:
-  fixes a b :: real and N :: nat and h :: real and xs :: "real list"
-  fixes r0 :: "'n::finite" and k :: "'n \<Rightarrow> nat"
-  assumes a_lt_b: "a < b" and N_pos: "N > 0"
-  assumes h_def: "h = (b - a) / N" and xs_def: "xs = unif_part a b N"
-  shows "grid_point r0 xs k 1 - grid_point r0 xs k 0 = (h / 2) *\<^sub>R axis r0 1"
-  unfolding vec_eq_iff
-proof
-  fix r :: 'n
-  show "(grid_point r0 xs k 1 - grid_point r0 xs k 0) $ r = ((h / 2) *\<^sub>R axis r0 1) $ r"
-  proof (cases "r = r0")
-    case True
-    have "grid_point r0 xs k 1 $ r0 - grid_point r0 xs k 0 $ r0
-        = (xs ! 1 + xs ! 2) / 2 - xs ! 1"
-      unfolding grid_point_r0_pos[OF zero_less_one] grid_point_r0_zero
-      by (simp add: eval_nat_numeral)
-    also have "\<dots> = (xs ! 2 - xs ! 1) / 2"
-      by (simp add: field_simps)
-    also have "\<dots> = h / 2"
-    proof -
-      have s1: "xs ! 2 - xs ! 1 = h"
-        using difference_of_adj_terms[OF h_def xs_def, of 2] N_pos by auto
-      show ?thesis using s1 by simp
-    qed
-    finally show ?thesis
-      using True by simp
-  next
-    case False
-    have e1: "grid_point r0 xs k 1 $ r = (xs ! (k r) + xs ! (k r + 1)) / 2"
-      using grid_point_other[OF False, of xs k 1] .
-    have e2: "grid_point r0 xs k 0 $ r = (xs ! (k r) + xs ! (k r + 1)) / 2"
-      using grid_point_other[OF False, of xs k 0] .
-    have diff0: "grid_point r0 xs k 1 $ r = grid_point r0 xs k 0 $ r"
-      using e1 e2 by simp
-    have axis0: "((h / 2) *\<^sub>R axis r0 1) $ r = 0"
-      using False by (simp add: axis_def)
-    show ?thesis
-      using diff0 axis0 by simp
-  qed
-qed
-
-text \<open>
-  The third building block for \<open>H_2\<close>: a point \<open>z\<close> in column \<open>k\<close> at height \<open>j\<close> is within
-  \<open>h\<sqdot>(CARD('n)+2)/2\<close> of the anchor \<open>grid_point r0 xs k (j-1)\<close> -- the n-d analogue of the
-  paper's own \<open>\<parallel>(x,y)-(x_k,y_{\<mu>-1})\<parallel>\<le>\<surd>2h\<close> (p.185, leading to (5.2)). Since this project's
-  \<open>grid_point\<close> anchors at the MIDPOINT of each cell (not the paper's own raw node), the bound
-  comes out looser and \<open>n\<close>-dependent rather than the paper's clean \<open>\<surd>2h\<close> -- via the L1 bound
-  \<open>norm_le_l1_cart\<close> (simpler than an exact L2 computation, and sufficient for the
-  existence-theorem shape Theorem 5.1 needs): every non-\<open>r0\<close> coordinate contributes \<open>\<le>h/2\<close>
-  (half a cell width, from \<open>in_column\<close>), and the \<open>r0\<close>-coordinate contributes \<open>\<le>3h/2\<close> (since
-  \<open>z$r0\<close> can be as far as the FAR end of cell \<open>j\<close> while the anchor sits at the midpoint of
-  cell \<open>j-1\<close>, two cells away).
-\<close>
-(* Auxiliary for Theorems 5.1-5.4; not separately numbered. *)
-lemma z_to_anchor_dist_bound:
-  fixes a b :: real and N :: nat and h :: real and xs :: "real list"
-  fixes r0 :: "'n::finite" and k :: "'n \<Rightarrow> nat" and j :: nat and z :: "(real, 'n) vec"
-  assumes a_lt_b: "a < b" and N_pos: "N > 0"
-  assumes h_def: "h = (b - a) / N" and xs_def: "xs = unif_part a b N"
-  assumes j_range: "j \<in> {1..N}"
-  assumes k_range: "k \<in> column_index r0 N"
-  assumes z_in_column: "in_column r0 xs k z"
-  assumes z_height: "z $ r0 \<in> {xs ! j .. xs ! (j + 1)}"
-  shows "norm (z - grid_point r0 xs k (j - 1)) \<le> h * (real CARD('n) + 2) / 2"
-proof -
-  have hpos: "h > 0" using h_pos[OF a_lt_b N_pos h_def] .
-  text \<open>Per-component bound, \<open>r \<noteq> r0\<close>: half a cell width.\<close>
-  have other_bound: "\<And>r. r \<noteq> r0 \<Longrightarrow> \<bar>(z - grid_point r0 xs k (j - 1)) $ r\<bar> \<le> h / 2"
-  proof -
-    fix r assume r_ne: "r \<noteq> r0"
-    have kr_range: "k r \<in> {1..N}"
-      using k_range r_ne unfolding column_index_def by (auto simp: PiE_def extensional_def)
-    have z_r_cell: "in_cell xs (k r) (z $ r)"
-      using z_in_column r_ne unfolding in_column_def by blast
-    have z_r_lo: "xs ! (k r) \<le> z $ r" and z_r_hi: "z $ r \<le> xs ! (k r + 1)"
-      using in_cell_lower[OF z_r_cell] in_cell_upper[OF z_r_cell] by auto
-    have gp_r: "grid_point r0 xs k (j - 1) $ r = (xs ! (k r) + xs ! (k r + 1)) / 2"
-      using grid_point_other[OF r_ne, of xs k "j - 1"] .
-    have step: "xs ! (k r + 1) - xs ! (k r) = h"
-      using difference_of_adj_terms[OF h_def xs_def, of "k r + 1"] kr_range by auto
-    have eq: "(z - grid_point r0 xs k (j - 1)) $ r = z $ r - grid_point r0 xs k (j - 1) $ r"
-      by simp
-    have goal1: "z $ r - (xs ! (k r) + xs ! (k r + 1)) / 2 \<le> h / 2"
-      using z_r_lo z_r_hi step by argo
-    have goal2: "- (z $ r - (xs ! (k r) + xs ! (k r + 1)) / 2) \<le> h / 2"
-      using z_r_lo z_r_hi step by argo
-    have "\<bar>z $ r - grid_point r0 xs k (j - 1) $ r\<bar> \<le> h / 2"
-      unfolding gp_r abs_le_iff using goal1 goal2 by blast
-    then show "\<bar>(z - grid_point r0 xs k (j - 1)) $ r\<bar> \<le> h / 2"
-      unfolding eq .
-  qed
-  text \<open>Per-component bound at \<open>r0\<close>: up to \<open>3h/2\<close>. The \<open>j=1\<close> case (anchor at the real node
-    \<open>xs!1\<close>, not a midpoint) is actually tighter (\<open>\<le>h\<close>), but \<open>3h/2\<close> still holds uniformly, which
-    keeps this lemma's conclusion the same for every \<open>j\<close>.\<close>
-  have r0_bound: "\<bar>(z - grid_point r0 xs k (j - 1)) $ r0\<bar> \<le> 3 * h / 2"
-  proof -
-    have z_h_lo: "xs ! j \<le> z $ r0" and z_h_hi: "z $ r0 \<le> xs ! (j + 1)"
-      using z_height by auto
-    have s2: "xs ! (j + 1) - xs ! j = h"
-      using difference_of_adj_terms[OF h_def xs_def, of "j + 1"] j_range by auto
-    have eq: "(z - grid_point r0 xs k (j - 1)) $ r0 = z $ r0 - grid_point r0 xs k (j - 1) $ r0"
-      by simp
-    show ?thesis
-    proof (cases "j = 1")
-      case True
-      have gp: "grid_point r0 xs k (j - 1) $ r0 = xs ! 1"
-        unfolding True by (simp add: grid_point_r0_zero)
-      have z_h_lo': "xs ! 1 \<le> z $ r0" and z_h_hi': "z $ r0 \<le> xs ! 2"
-        using z_h_lo z_h_hi True by (simp_all add: eval_nat_numeral)
-      have s2': "xs ! 2 - xs ! 1 = h"
-        using s2 True by (simp add: eval_nat_numeral)
-      have goal1: "z $ r0 - xs ! 1 \<le> 3 * h / 2"
-        using z_h_lo' z_h_hi' s2' hpos by argo
-      have goal2: "- (z $ r0 - xs ! 1) \<le> 3 * h / 2"
-        using z_h_lo' z_h_hi' s2' hpos by argo
-      have "\<bar>z $ r0 - grid_point r0 xs k (j - 1) $ r0\<bar> \<le> 3 * h / 2"
-        unfolding gp abs_le_iff using goal1 goal2 by blast
-      then show ?thesis unfolding eq .
-    next
-      case False
-      then have jm1_pos: "j - 1 > 0" using j_range by simp
-      have gp: "grid_point r0 xs k (j - 1) $ r0 = (xs ! (j - 1) + xs ! j) / 2"
-      proof -
-        have "j - 1 + 1 = j" using j_range by simp
-        then show ?thesis unfolding grid_point_r0_pos[OF jm1_pos] by simp
-      qed
-      have s1: "xs ! j - xs ! (j - 1) = h"
-        using difference_of_adj_terms[OF h_def xs_def] j_range by auto
-      have goal1: "z $ r0 - (xs ! (j - 1) + xs ! j) / 2 \<le> 3 * h / 2"
-        using z_h_lo z_h_hi s1 s2 by argo
-      have goal2: "- (z $ r0 - (xs ! (j - 1) + xs ! j) / 2) \<le> 3 * h / 2"
-        using z_h_lo z_h_hi s1 s2 by argo
-      have "\<bar>z $ r0 - grid_point r0 xs k (j - 1) $ r0\<bar> \<le> 3 * h / 2"
-        unfolding gp abs_le_iff using goal1 goal2 by blast
-      then show ?thesis unfolding eq .
-    qed
-  qed
-  text \<open>Aggregate via the L1 bound.\<close>
-  have "norm (z - grid_point r0 xs k (j - 1))
-      \<le> (\<Sum>r\<in>UNIV. \<bar>(z - grid_point r0 xs k (j - 1)) $ r\<bar>)"
-    by (rule norm_le_l1_cart)
-  also have "\<dots> = \<bar>(z - grid_point r0 xs k (j - 1)) $ r0\<bar>
-                 + (\<Sum>r\<in>UNIV - {r0}. \<bar>(z - grid_point r0 xs k (j - 1)) $ r\<bar>)"
-    by (simp add: sum.remove)
-  also have "\<dots> \<le> 3 * h / 2 + (\<Sum>r\<in>UNIV - {r0}. h / 2)"
-    using r0_bound other_bound by (intro add_mono sum_mono) auto
-  also have "\<dots> = 3 * h / 2 + real (CARD('n) - 1) * (h / 2)"
-    by simp
-  also have "\<dots> = h * (real CARD('n) + 2) / 2"
-  proof -
-    have card_pos: "CARD('n) \<ge> 1" by simp
-    then have "real (CARD('n) - 1) = real CARD('n) - 1"
-      by simp
-    then show ?thesis by (simp add: field_simps)
-  qed
-  finally show ?thesis .
-qed
-
-text \<open>
-  Every coordinate of every grid point lies in \<open>[a,b]\<close> -- needed so that a global
-  uniform-continuity hypothesis on \<open>f\<close> (assumed only on the box \<open>Q=[a,b]^n\<close>, matching the
-  paper's own \<open>f\<in>C(Q)\<close>) can be applied to \<open>f\<close> evaluated at grid points, including the height-\<open>0\<close>
-  boundary node -- exactly the fact that motivated redefining \<open>grid_point\<close>'s height-\<open>0\<close> case
-  above (with the OLD midpoint formula this would have been false at \<open>j=0\<close>).
-\<close>
-(* Auxiliary for Theorems 5.1-5.4; not separately numbered. *)
-lemma grid_point_in_box:
-  fixes a b :: real and N :: nat and h :: real and xs :: "real list"
-  fixes r0 :: "'n::finite" and k :: "'n \<Rightarrow> nat" and j :: nat
-  assumes a_lt_b: "a < b" and N_pos: "N > 0"
-  assumes h_def: "h = (b - a) / N" and xs_def: "xs = unif_part a b N"
-  assumes j_range: "j \<in> {0..N}"
-  assumes k_range: "k \<in> column_index r0 N"
-  shows "\<forall>r. grid_point r0 xs k j $ r \<in> {a..b}"
-proof
-  fix r :: 'n
-  show "grid_point r0 xs k j $ r \<in> {a..b}"
-  proof (cases "r = r0")
-    case True
-    show ?thesis
-    proof (cases "j = 0")
-      case True': True
-      have one_N1: "(1::nat) \<in> {1..N + 1}" using N_pos by simp
-      have "xs ! 1 \<in> {a..b}"
-        using els_in_ab[OF a_lt_b N_pos h_def xs_def] one_N1 by auto
-      then show ?thesis
-        using True True' by (simp add: grid_point_r0_zero)
-    next
-      case False
-      then have j_pos: "j > 0" by simp
-      have j_N1: "j \<in> {1..N + 1}" and jp1_N1: "j + 1 \<in> {1..N + 1}"
-        using j_range j_pos by auto
-      have xj: "xs ! j \<in> {a..b}" and xjp1: "xs ! (j + 1) \<in> {a..b}"
-        using els_in_ab[OF a_lt_b N_pos h_def xs_def] j_N1 jp1_N1 by auto
-      have gp_eq: "grid_point r0 xs k j $ r0 = (xs ! j + xs ! (j + 1)) / 2"
-        using grid_point_r0_pos[OF j_pos, of r0 xs k] .
-      then show ?thesis
-        using True xj xjp1 by simp
-    qed
-  next
-    case False
-    have kr_range: "k r \<in> {1..N}"
-      using k_range False unfolding column_index_def by (auto simp: PiE_def extensional_def)
-    have kr_N1: "k r \<in> {1..N + 1}" and krp1_N1: "k r + 1 \<in> {1..N + 1}"
-      using kr_range by auto
-    have xk: "xs ! (k r) \<in> {a..b}" and xkp1: "xs ! (k r + 1) \<in> {a..b}"
-      using els_in_ab[OF a_lt_b N_pos h_def xs_def] kr_N1 krp1_N1 by auto
-    have gp_eq: "grid_point r0 xs k j $ r = (xs ! (k r) + xs ! (k r + 1)) / 2"
-      using grid_point_other[OF False, of xs k j] .
-    then show ?thesis
-      using xk xkp1 by simp
-  qed
 qed
 
 text \<open>
@@ -794,6 +421,35 @@ proof -
     by (auto simp: vec_eq_iff sample_point_def axis_def)
 qed
 
+(* Auxiliary for Theorems 5.1-5.2: a cell point and its preceding sample differ by at most h in each coordinate. *)
+lemma z_to_sample_coord_bound:
+  fixes r0 :: "'n::finite" and z :: "(real, 'n) vec"
+  assumes ab: "a < b" and N: "N > 0"
+    and h: "h = (b-a)/N" and xs: "xs = unif_part a b N"
+    and j: "j \<in> {1..N}" and k: "k \<in> column_index r0 N"
+    and col: "in_column r0 xs k z"
+    and height: "z $ r0 \<in> {xs ! j .. xs ! (j+1)}"
+  shows "\<bar>(z - sample_point r0 xs k (j-1)) $ r\<bar> \<le> h"
+proof (cases "r = r0")
+  case True
+  have diff: "xs ! (j+1) - xs ! j = h"
+    using difference_of_adj_terms[OF h xs, of "j+1"] j by auto
+  show ?thesis using height j diff True
+    by (auto simp: sample_point_def abs_le_iff)
+next
+  case False
+  have kr: "k r \<in> {1..N}"
+    using k False unfolding column_index_def by (auto simp: PiE_def extensional_def)
+  have cell_mem: "in_cell xs (k r) (z $ r)"
+    using col False unfolding in_column_def by blast
+  have cell: "xs ! (k r) \<le> z $ r" "z $ r \<le> xs ! (k r+1)"
+    using cell_mem unfolding in_cell_def by (auto simp: numeral_2_eq_2 split: if_splits)
+  have diff: "xs ! (k r+1) - xs ! (k r) = h"
+    using difference_of_adj_terms[OF h xs, of "k r+1"] kr by auto
+  show ?thesis using cell diff False
+    by (auto simp: sample_point_def abs_le_iff)
+qed
+
 (* Auxiliary for Theorem 5.1: distance from a cell point to its preceding endpoint sample. *)
 lemma z_to_sample_dist_bound:
   fixes r0 :: "'n::finite" and z :: "(real, 'n) vec"
@@ -804,34 +460,11 @@ lemma z_to_sample_dist_bound:
     and height: "z $ r0 \<in> {xs ! j .. xs ! (j+1)}"
   shows "norm (z - sample_point r0 xs k (j-1)) \<le> h * real CARD('n)"
 proof -
-  have coord: "\<And>r. \<bar>(z - sample_point r0 xs k (j-1)) $ r\<bar> \<le> h"
-  proof -
-    fix r
-    show "\<bar>(z - sample_point r0 xs k (j-1)) $ r\<bar> \<le> h"
-    proof (cases "r = r0")
-      case True
-      have diff: "xs ! (j+1) - xs ! j = h"
-        using difference_of_adj_terms[OF h xs, of "j+1"] j by auto
-      show ?thesis using height j diff True
-        by (auto simp: sample_point_def abs_le_iff)
-    next
-      case False
-      have kr: "k r \<in> {1..N}"
-        using k False unfolding column_index_def by (auto simp: PiE_def extensional_def)
-      have cell_mem: "in_cell xs (k r) (z $ r)"
-        using col False unfolding in_column_def by blast
-      have cell: "xs ! (k r) \<le> z $ r" "z $ r \<le> xs ! (k r+1)"
-        using cell_mem unfolding in_cell_def by (auto simp: numeral_2_eq_2 split: if_splits)
-      have diff: "xs ! (k r+1) - xs ! (k r) = h"
-        using difference_of_adj_terms[OF h xs, of "k r+1"] kr by auto
-      show ?thesis using cell diff False
-        by (auto simp: sample_point_def abs_le_iff)
-    qed
-  qed
   have "norm (z - sample_point r0 xs k (j-1)) \<le>
         (\<Sum>r\<in>UNIV. \<bar>(z - sample_point r0 xs k (j-1)) $ r\<bar>)"
     by (rule norm_le_l1_cart)
-  also have "\<dots> \<le> (\<Sum>r\<in>(UNIV :: 'n set). h)" by (intro sum_mono coord)
+  also have "\<dots> \<le> (\<Sum>r\<in>(UNIV :: 'n set). h)"
+    by (intro sum_mono z_to_sample_coord_bound[OF ab N h xs j k col height])
   also have "\<dots> = h * real CARD('n)" by simp
   finally show ?thesis .
 qed
@@ -879,10 +512,10 @@ proof -
     then show ?thesis using h_lt by linarith
   qed
   have S_nonneg: "S \<ge> 0"
-    using bounded_sigmoidal unfolding S_def bounded_function_def
+    using bounded_sigmoidal unfolding S_def bounded_function_bdd_above
     by (meson UNIV_I abs_ge_zero cSUP_upper2)
   have S_bound: "\<bar>\<sigma> (w * column_sign r0 xs k j z * norm (z - grid_point r0 xs k j))\<bar> \<le> S"
-    unfolding S_def using bounded_sigmoidal unfolding bounded_function_def
+    unfolding S_def using bounded_sigmoidal unfolding bounded_function_bdd_above
     by (meson UNIV_I cSUP_upper2 order_refl)
 
   text \<open>Anchor term: \<open>|f(gp(j-1))-f(z)|<\<eta>\<close>, via \<open>z_to_sample_dist_bound\<close> and \<open>f_cont\<close>.\<close>
@@ -951,8 +584,7 @@ qed
 text \<open>
   Deriving \<open>multivariate_H2_bound\<close>'s uniform-continuity hypothesis from the paper's own weaker
   \<open>f\<in>C(Q)\<close>: the box \<open>Q={z. \<forall>r. z$r\<in>[a,b]}\<close> is compact (closed as an intersection of preimages
-  of \<open>[a,b]\<close> under the continuous coordinate projections, bounded via the same L1 bound used
-  in \<open>z_to_anchor_dist_bound\<close>), so \<open>continuous_on Q f\<close> already gives uniform continuity there,
+  of \<open>[a,b]\<close> under the continuous coordinate projections, bounded coordinatewise), so \<open>continuous_on Q f\<close> already gives uniform continuity there,
   exactly as \<open>uniform_continuity_interval\<close> does for the 1-d case.
 \<close>
 (* Auxiliary for Theorems 5.1-5.4; not separately numbered. *)
@@ -1243,12 +875,12 @@ qed
 text \<open>
   The saturation bound \<open>H_1\<close> needs at every inactive node: for \<open>w\<close> large enough, \<open>\<sigma>\<close> evaluated
   at \<open>w\<sqdot>s\<sqdot>\<parallel>z-q\<parallel>\<close> is within \<open>\<epsilon>\<close> of its "target" value, \<open>1\<close> when the sign \<open>s=1\<close> and \<open>0\<close> when
-  \<open>s=-1\<close> -- matching exactly the two values \<^const>\<open>column_sign\<close> ever takes
-  (\<open>column_sign_cases\<close>), so this composes directly with it and with the two distance lemmas
+  \<open>s=-1\<close> -- matching exactly the two values \<^const>\<open>column_sign\<close> ever takes,
+  so this composes directly with it and with the two distance lemmas
   above (\<open>z_far_from_other_column\<close>/\<open>z_far_same_column_diff_height\<close>, both concluding
-  \<open>\<parallel>z-\<dots>\<parallel>\<ge>h/2\<close>) at every call site. Proved by the same construction as
-  \<open>sigmoidal_uniform_approximation_dist\<close> (whose own \<open>\<omega>\<close> depends only on \<open>\<sigma>\<close>, \<open>\<epsilon>\<close>, \<open>h\<close> -- never
-  on the point list), specialized to a single point \<open>q\<close> and an explicit \<open>\<plusminus>1\<close> sign \<open>s\<close> rather
+  \<open>\<parallel>z-\<dots>\<parallel>\<ge>h/2\<close>) at every call site. Like
+  \<open>sigmoidal_uniform_approximation_dist\<close> it follows from \<open>sigmoidal_saturated\<close>, here
+  for a single point \<open>q\<close> and an explicit \<open>\<plusminus>1\<close> sign \<open>s\<close> rather
   than a node index \<open>k\<close>, since \<open>H_1\<close>'s nodes range over both \<^const>\<open>grid_point\<close> and
   \<^const>\<open>sigma_anchor\<close> rather than a single fixed list.
 \<close>
@@ -1261,139 +893,29 @@ lemma sigma_inactive_node_bound:
            norm (z - q) \<ge> h \<longrightarrow>
            \<bar>\<sigma> (w * s * norm (z - q)) - (if s = 1 then 1 else 0)\<bar> < \<epsilon>"
 proof -
-  have lim_at_top: "(\<sigma> \<longlongrightarrow> 1) at_top"
-    using sigmoidal_function unfolding sigmoidal_def by simp
-  then obtain Ntop where Ntop_def: "\<forall>t \<ge> Ntop. \<bar>\<sigma> t - 1\<bar> < \<epsilon>"
-    using eps_pos tendsto_at_top_epsilon_def by blast
-  have lim_at_bot: "(\<sigma> \<longlongrightarrow> 0) at_bot"
-    using sigmoidal_function unfolding sigmoidal_def by simp
-  then obtain Nbot where Nbot_def: "\<forall>t \<le> Nbot. \<bar>\<sigma> t\<bar> < \<epsilon>"
-    using eps_pos tendsto_at_bot_epsilon_def by fastforce
-  obtain \<omega> where \<omega>_def: "\<omega> = max (max 1 (Ntop / h)) (-Nbot / h)"
-    by blast
-  then have \<omega>_pos: "0 < \<omega>"
-    using h_pos by simp
-  show ?thesis
-  proof (intro exI[where x = \<omega>] allI impI conjI insert \<omega>_pos)
-    fix w :: real and z q :: "(real, 'n) vec" and s :: real
-    assume w_ge_\<omega>: "\<omega> \<le> w"
-    assume s_cases: "s = 1 \<or> s = -1"
-    assume d_ge_h: "norm (z - q) \<ge> h"
-    have wh_ge_Ntop: "w * h \<ge> Ntop"
-      using \<omega>_def h_pos pos_divide_le_eq w_ge_\<omega> by auto
-    have wd_ge_wh: "w * norm (z - q) \<ge> w * h"
-      using d_ge_h \<omega>_pos w_ge_\<omega> by (simp add: mult_left_mono)
-    then have wd_ge_Ntop: "w * norm (z - q) \<ge> Ntop"
-      using wh_ge_Ntop by linarith
-    have neg_wh_le_Nbot: "- w * h \<le> Nbot"
-    proof -
-      have "- Nbot / h \<le> \<omega>"
-        unfolding \<omega>_def by (rule max.cobounded2)
-      then have "- Nbot / h \<le> w"
-        using w_ge_\<omega> by linarith
-      then have "- Nbot \<le> w * h"
-        by (simp only: pos_divide_le_eq[OF h_pos])
-      then have "- (w * h) \<le> Nbot"
-        by linarith
-      then show ?thesis
-        by (simp only: mult_minus_left)
-    qed
-    then have neg_wd_le_Nbot: "- w * norm (z - q) \<le> Nbot"
-      using wd_ge_wh by linarith
-    from s_cases show "\<bar>\<sigma> (w * s * norm (z - q)) - (if s = 1 then 1 else 0)\<bar> < \<epsilon>"
+  have e2: "0 < \<epsilon> / 2" using eps_pos by simp
+  obtain \<omega> where \<omega>: "0 < \<omega>" and sat: "\<forall>w\<ge>\<omega>. saturated \<sigma> w h (\<epsilon> / 2)"
+    using sigmoidal_saturated[OF sigmoidal_function e2 h_pos] by blast
+  have "\<bar>\<sigma> (w * s * norm (z - q)) - (if s = 1 then 1 else 0)\<bar> < \<epsilon>"
+    if w: "\<omega> \<le> w" and sc: "s = 1 \<or> s = -1" and d: "h \<le> norm (z - q)"
+    for w s :: real and z q :: "(real, 'n) vec"
+  proof -
+    have st: "saturated \<sigma> w h (\<epsilon> / 2)" using sat w by blast
+    from sc show ?thesis
     proof
       assume s1: "s = 1"
-      then show ?thesis using Ntop_def wd_ge_Ntop by simp
+      have "\<bar>\<sigma> (w * norm (z - q)) - 1\<bar> \<le> \<epsilon> / 2"
+        using st d unfolding saturated_def by blast
+      then show ?thesis using s1 eps_pos by simp
     next
-      assume sm1: "s = -1"
-      then have "w * s * norm (z - q) = - w * norm (z - q)" by simp
-      then show ?thesis using Nbot_def neg_wd_le_Nbot sm1 by simp
+      assume sm: "s = -1"
+      have "- norm (z - q) \<le> - h" using d by simp
+      then have "\<bar>\<sigma> (w * (- norm (z - q)))\<bar> \<le> \<epsilon> / 2"
+        using st unfolding saturated_def by blast
+      then show ?thesis using sm eps_pos by simp
     qed
   qed
-qed
-
-text \<open>
-  Composing the three \<open>H_1\<close> building blocks for the main sum's "other column" terms
-  (\<open>k'\<noteq>k\<close>, any height \<open>j'\<close>, node \<^const>\<open>grid_point\<close>): \<open>column_sign_other_neg\<close> forces the sign
-  to \<open>-1\<close>, \<open>z_far_from_other_column\<close> gives the \<open>\<ge>h/2\<close> distance \<open>sigma_inactive_node_bound\<close>
-  needs, and the composed conclusion is exactly \<open>|\<sigma>(\<dots>)|<\<epsilon>\<close> -- no residual \<open>-1\<close>, since \<open>s=-1\<close>
-  targets \<open>0\<close>.
-\<close>
-(* Auxiliary for Theorems 5.1-5.4; not separately numbered. *)
-lemma sigma_saturated_other_column_grid_point:
-  fixes a b :: real and N :: nat and h :: real and xs :: "real list"
-  fixes r0 :: "'n::finite" and k k' :: "'n \<Rightarrow> nat" and j' :: nat and z :: "(real, 'n) vec"
-  fixes \<sigma> :: "real \<Rightarrow> real"
-  assumes a_lt_b: "a < b" and N_pos: "N > 0"
-  assumes h_def: "h = (b - a) / N" and xs_def: "xs = unif_part a b N"
-  assumes sigmoidal_function: "sigmoidal \<sigma>"
-  assumes eps_pos: "(\<epsilon> :: real) > 0"
-  assumes k_range: "k \<in> column_index r0 N" and k'_range: "k' \<in> column_index r0 N"
-  assumes k_diff: "r \<noteq> r0" "k' r \<noteq> k r"
-  assumes z_in_column: "in_column r0 xs k z"
-  shows "\<exists>(\<omega>::real)>0. \<forall>w\<ge>\<omega>. \<bar>\<sigma> (w * column_sign r0 xs k' j' z * norm (z - grid_point r0 xs k' j'))\<bar> < \<epsilon>"
-proof -
-  have hpos: "h > 0" using h_pos[OF a_lt_b N_pos h_def] .
-  obtain \<omega> where \<omega>_pos: "\<omega> > 0"
-    and \<omega>_prop: "\<forall>w\<ge>\<omega>. \<forall>z' q :: (real, 'n) vec. \<forall>s::real. s = 1 \<or> s = -1 \<longrightarrow>
-                   norm (z' - q) \<ge> h / 2 \<longrightarrow> \<bar>\<sigma> (w * s * norm (z' - q)) - (if s = 1 then 1 else 0)\<bar> < \<epsilon>"
-    using sigma_inactive_node_bound[OF sigmoidal_function eps_pos, of "h / 2"] hpos by auto
-  show ?thesis
-  proof (intro exI[where x = \<omega>] conjI \<omega>_pos allI impI)
-    fix w :: real assume w_ge: "\<omega> \<le> w"
-    have dist: "norm (z - grid_point r0 xs k' j') \<ge> h / 2"
-      using z_far_from_other_column[OF a_lt_b N_pos h_def xs_def k_range k'_range k_diff z_in_column] .
-    have sign_neg: "column_sign r0 xs k' j' z = -1"
-      using column_sign_other_neg[OF a_lt_b N_pos h_def xs_def k_range k'_range k_diff z_in_column] .
-    have step0: "\<forall>z' q :: (real, 'n) vec. \<forall>s::real. s = 1 \<or> s = -1 \<longrightarrow>
-                   norm (z' - q) \<ge> h / 2 \<longrightarrow> \<bar>\<sigma> (w * s * norm (z' - q)) - (if s = 1 then 1 else 0)\<bar> < \<epsilon>"
-      using \<omega>_prop[THEN spec[where x = w]] w_ge by simp
-    have "\<bar>\<sigma> (w * (-1) * norm (z - grid_point r0 xs k' j')) - (if (-1::real) = 1 then 1 else 0)\<bar> < \<epsilon>"
-      using step0[THEN spec[where x = z], THEN spec[where x = "grid_point r0 xs k' j'"],
-                  THEN spec[where x = "-1 :: real"]] dist by simp
-    then show "\<bar>\<sigma> (w * column_sign r0 xs k' j' z * norm (z - grid_point r0 xs k' j'))\<bar> < \<epsilon>"
-      using sign_neg by simp
-  qed
-qed
-
-text \<open>
-  The \<open>sigma_anchor\<close> analogue, for the boundary (height \<open>0\<close>) term of the "other column" sum.
-\<close>
-(* Auxiliary for Theorems 5.1-5.4; not separately numbered. *)
-lemma sigma_saturated_other_column_anchor:
-  fixes a b :: real and N :: nat and h :: real and xs :: "real list"
-  fixes r0 :: "'n::finite" and k k' :: "'n \<Rightarrow> nat" and j' :: nat and z :: "(real, 'n) vec"
-  fixes \<sigma> :: "real \<Rightarrow> real"
-  assumes a_lt_b: "a < b" and N_pos: "N > 0"
-  assumes h_def: "h = (b - a) / N" and xs_def: "xs = unif_part a b N"
-  assumes sigmoidal_function: "sigmoidal \<sigma>"
-  assumes eps_pos: "(\<epsilon> :: real) > 0"
-  assumes k_range: "k \<in> column_index r0 N" and k'_range: "k' \<in> column_index r0 N"
-  assumes k_diff: "r \<noteq> r0" "k' r \<noteq> k r"
-  assumes z_in_column: "in_column r0 xs k z"
-  shows "\<exists>(\<omega>::real)>0. \<forall>w\<ge>\<omega>. \<bar>\<sigma> (w * column_sign r0 xs k' j' z * norm (z - sigma_anchor r0 xs k' j'))\<bar> < \<epsilon>"
-proof -
-  have hpos: "h > 0" using h_pos[OF a_lt_b N_pos h_def] .
-  obtain \<omega> where \<omega>_pos: "\<omega> > 0"
-    and \<omega>_prop: "\<forall>w\<ge>\<omega>. \<forall>z' q :: (real, 'n) vec. \<forall>s::real. s = 1 \<or> s = -1 \<longrightarrow>
-                   norm (z' - q) \<ge> h / 2 \<longrightarrow> \<bar>\<sigma> (w * s * norm (z' - q)) - (if s = 1 then 1 else 0)\<bar> < \<epsilon>"
-    using sigma_inactive_node_bound[OF sigmoidal_function eps_pos, of "h / 2"] hpos by auto
-  show ?thesis
-  proof (intro exI[where x = \<omega>] conjI \<omega>_pos allI impI)
-    fix w :: real assume w_ge: "\<omega> \<le> w"
-    have dist: "norm (z - sigma_anchor r0 xs k' j') \<ge> h / 2"
-      using sigma_anchor_far_from_other_column[OF a_lt_b N_pos h_def xs_def k_range k'_range k_diff z_in_column] .
-    have sign_neg: "column_sign r0 xs k' j' z = -1"
-      using column_sign_other_neg[OF a_lt_b N_pos h_def xs_def k_range k'_range k_diff z_in_column] .
-    have step0: "\<forall>z' q :: (real, 'n) vec. \<forall>s::real. s = 1 \<or> s = -1 \<longrightarrow>
-                   norm (z' - q) \<ge> h / 2 \<longrightarrow> \<bar>\<sigma> (w * s * norm (z' - q)) - (if s = 1 then 1 else 0)\<bar> < \<epsilon>"
-      using \<omega>_prop[THEN spec[where x = w]] w_ge by simp
-    have "\<bar>\<sigma> (w * (-1) * norm (z - sigma_anchor r0 xs k' j')) - (if (-1::real) = 1 then 1 else 0)\<bar> < \<epsilon>"
-      using step0[THEN spec[where x = z], THEN spec[where x = "sigma_anchor r0 xs k' j'"],
-                  THEN spec[where x = "-1 :: real"]] dist by simp
-    then show "\<bar>\<sigma> (w * column_sign r0 xs k' j' z * norm (z - sigma_anchor r0 xs k' j'))\<bar> < \<epsilon>"
-      using sign_neg by simp
-  qed
+  then show ?thesis using \<omega> by blast
 qed
 
 text \<open>
@@ -1402,8 +924,7 @@ text \<open>
   assuming \<open>f\<close> is bounded by \<open>M\<close> everywhere (true for any \<open>f\<in>C(Q)\<close> on the compact box, via
   \<open>box_compact\<close>), every term of both the main double sum and the boundary sum is a
   product of a coefficient bounded by \<open>2M\<close> (a difference of two \<open>f\<close>-values, or \<open>M\<close> for the
-  single boundary value) and a \<open>\<sigma>\<close>-factor bounded by \<open>\<epsilon>\<close> (\<open>sigma_saturated_other_column_grid_point\<close>/
-  \<open>_anchor\<close>), summed over at most \<open>card(column_index r0 N)\<close> columns and \<open>N\<close> heights.
+  single boundary value) and a \<open>\<sigma>\<close>-factor bounded by \<open>\<epsilon>\<close> (\<open>sigma_inactive_node_bound\<close>), summed over at most \<open>card(column_index r0 N)\<close> columns and \<open>N\<close> heights.
 \<close>
 text \<open>
   This lemma and its siblings (\<open>multivariate_network_same_column_bound\<close>,
@@ -1574,60 +1095,8 @@ proof -
 qed
 
 text \<open>
-  The saturation composition needed for the SAME column's inactive heights (any height \<open>j'\<close>
-  other than the active \<open>j\<close>): unlike
-  \<open>sigma_saturated_other_column_grid_point\<close>/\<open>_anchor\<close>, \<open>column_sign\<close> is NOT forced to a fixed
-  value here -- it genuinely varies with \<open>j'\<close> (\<open>+1\<close> when \<open>z\<close> is past height \<open>j'\<close>, \<open>-1\<close>
-  otherwise), exactly matching the paper's own telescoping-weight selector \<open>\<chi>\<close> role. So the target
-  \<open>\<sigma>\<close> saturates toward is whichever of \<open>0\<close>/\<open>1\<close> \<open>column_sign\<close> itself selects
-  (\<open>column_sign_cases\<close>), not always \<open>0\<close> -- this is the exact fact the eventual telescoping
-  identity (mirroring \<open>forward_diff_one_I1_generic_bound\<close>, Section 4) will need at each
-  inactive height.
-\<close>
-(* Auxiliary for Theorems 5.1-5.4; not separately numbered. *)
-lemma sigma_saturated_same_column_diff_height:
-  fixes a b :: real and N :: nat and h :: real and xs :: "real list"
-  fixes r0 :: "'n::finite" and k :: "'n \<Rightarrow> nat" and j j' :: nat and z :: "(real, 'n) vec"
-  fixes \<sigma> :: "real \<Rightarrow> real"
-  assumes a_lt_b: "a < b" and N_pos: "N > 0"
-  assumes h_def: "h = (b - a) / N" and xs_def: "xs = unif_part a b N"
-  assumes sigmoidal_function: "sigmoidal \<sigma>"
-  assumes eps_pos: "(\<epsilon> :: real) > 0"
-  assumes j_range: "j \<in> {1..N}" and j'_range: "j' \<in> {0..N}"
-  assumes j_diff: "j' \<noteq> j"
-  assumes z_height: "z $ r0 \<in> {xs ! j .. xs ! (j + 1)}"
-  shows "\<exists>(\<omega>::real) > 0. \<forall>w \<ge> \<omega>.
-    \<bar>\<sigma> (w * column_sign r0 xs k j' z * norm (z - sigma_anchor r0 xs k j'))
-       - (if column_sign r0 xs k j' z = 1 then 1 else 0)\<bar> < \<epsilon>"
-proof -
-  have hpos: "h > 0" using h_pos[OF a_lt_b N_pos h_def] .
-  obtain \<omega> where \<omega>_pos: "\<omega> > 0"
-    and \<omega>_prop: "\<forall>w\<ge>\<omega>. \<forall>z' q :: (real, 'n) vec. \<forall>s::real. s = 1 \<or> s = -1 \<longrightarrow>
-                   norm (z' - q) \<ge> h / 2 \<longrightarrow> \<bar>\<sigma> (w * s * norm (z' - q)) - (if s = 1 then 1 else 0)\<bar> < \<epsilon>"
-    using sigma_inactive_node_bound[OF sigmoidal_function eps_pos, of "h / 2"] hpos by auto
-  show ?thesis
-  proof (intro exI[where x = \<omega>] conjI \<omega>_pos allI impI)
-    fix w :: real assume w_ge: "\<omega> \<le> w"
-    have dist: "norm (z - sigma_anchor r0 xs k j') \<ge> h / 2"
-      using z_far_same_column_diff_height[OF a_lt_b N_pos h_def xs_def j_range j'_range j_diff z_height] .
-    have sign_cases: "column_sign r0 xs k j' z = 1 \<or> column_sign r0 xs k j' z = -1"
-      using column_sign_cases .
-    have step0: "\<forall>z' q :: (real, 'n) vec. \<forall>s::real. s = 1 \<or> s = -1 \<longrightarrow>
-                   norm (z' - q) \<ge> h / 2 \<longrightarrow> \<bar>\<sigma> (w * s * norm (z' - q)) - (if s = 1 then 1 else 0)\<bar> < \<epsilon>"
-      using \<omega>_prop[THEN spec[where x = w]] w_ge by simp
-    show "\<bar>\<sigma> (w * column_sign r0 xs k j' z * norm (z - sigma_anchor r0 xs k j'))
-             - (if column_sign r0 xs k j' z = 1 then 1 else 0)\<bar> < \<epsilon>"
-      using step0[THEN spec[where x = z], THEN spec[where x = "sigma_anchor r0 xs k j'"],
-                  THEN spec[where x = "column_sign r0 xs k j' z"]] sign_cases dist by simp
-  qed
-qed
-
-text \<open>
-  The same-column telescoping identity: mirroring \<open>forward_diff_one_I1_generic_bound\<close>
-  (Section 4), but SIMPLER, since \<^const>\<open>local_proxy\<close> has only ONE active \<open>\<sigma>\<close>-step (not two --
-  see its own comment), and \<open>sample_point_telescope\<close> already handles height \<open>0\<close> uniformly
-  (no boundary-index complications like \<open>Gj_network\<close>'s missing \<open>\<Delta>\<^sup>1_{N+1}f\<close> term forced in
-  Section 4). The \<open>f\<close>-coefficients always use \<^const>\<open>grid_point\<close> (matching
+  The same-column telescoping identity.  \<^const>\<open>local_proxy\<close> has only one active
+  \<open>\<sigma>\<close>-step, and \<open>sample_point_telescope\<close> handles height \<open>0\<close> uniformly. The \<open>f\<close>-coefficients always use \<^const>\<open>grid_point\<close> (matching
   \<^const>\<open>multivariate_network\<close>'s own literal syntax, height \<open>0\<close> included -- \<^const>\<open>sigma_anchor\<close>
   is never the point \<open>f\<close> is evaluated at); only the \<open>\<sigma>\<close>-distance argument at height \<open>0\<close> uses
   \<^const>\<open>sigma_anchor\<close> (elsewhere the two coincide, \<open>sigma_anchor_eq_grid_point\<close>, but writing
@@ -1763,9 +1232,8 @@ corollary column_sign_same_column_above':
 text \<open>
   The numeric same-column bound for \<open>H_1\<close>: combines the telescoping identity
   (\<open>multivariate_network_column_telescoping\<close>) with the determinate signs
-  (\<open>column_sign_same_column_below\<close>/\<open>_above\<close>) and \<open>sigma_saturated_same_column_diff_height\<close>
-  into a single \<open>M\<epsilon>\<close>-scale bound, mirroring \<open>forward_diff_one_I1_generic_eta_bound\<close> from
-  Section 4.
+  (\<open>column_sign_same_column_below\<close>/\<open>_above\<close>) and \<open>sigma_inactive_node_bound\<close>
+  into a single \<open>M\<epsilon>\<close>-scale bound.
 \<close>
 (* Auxiliary for Theorems 5.1-5.4; not separately numbered. *)
 lemma multivariate_network_same_column_bound:
@@ -2052,8 +1520,7 @@ qed
 
 text \<open>
   Theorem 5.1 itself: choosing \<open>N\<close> and \<open>w\<close> so that the network approximates \<open>f\<close> to within
-  \<open>\<epsilon>\<close> uniformly over the whole box. The preamble mirrors \<open>forward_diff_one_approximation_preamble\<close>
-  (theory \<open>Simultaneous_Approximation\<close>): \<open>\<eta>\<close> chosen from \<open>\<epsilon>\<close> and \<open>S:=\<close>sup\<open>|\<sigma>|\<close> so that \<open>(1+S)\<eta><\<epsilon>/2\<close>
+  \<open>\<epsilon>\<close> uniformly over the whole box. The parameters are chosen as follows: \<open>\<eta>\<close> from \<open>\<epsilon>\<close> and \<open>S:=\<close>sup\<open>|\<sigma>|\<close> so that \<open>(1+S)\<eta><\<epsilon>/2\<close>
   (\<open>H_2\<close>'s own bound, \<open>multivariate_H2_bound\<close>), \<open>\<delta>\<close> from \<open>f\<close>'s uniform continuity on the box at
   \<open>\<eta>\<close>, \<open>N\<close> large enough for the mesh condition \<open>h*CARD('n)<\<delta>\<close> that \<open>H_2\<close> needs, \<open>M\<close> from
   \<open>f\<close>'s boundedness on the box, \<open>\<epsilon>'\<close> chosen so that \<open>H_1\<close>'s own bound (which does not depend on
@@ -2079,7 +1546,7 @@ proof -
   text \<open>\<open>S\<close>, the sup of \<open>|\<sigma>|\<close>, and \<open>\<eta>\<close> chosen so that \<open>(1+S)\<eta><\<epsilon>/2\<close> (\<open>H_2\<close>'s bound).\<close>
   define S where "S = Sup ((\<lambda>t. \<bar>\<sigma> t\<bar>) ` UNIV)"
   have S_nonneg: "S \<ge> 0"
-    using bounded_sigmoidal unfolding S_def bounded_function_def
+    using bounded_sigmoidal unfolding S_def bounded_function_bdd_above
     by (meson UNIV_I abs_ge_zero cSUP_upper2)
 
   define \<eta> where "\<eta> = \<epsilon> / (2 * (S + 2))"
@@ -2278,8 +1745,7 @@ text \<open>
   Towards Theorem 5.3 (the multivariate \<open>L^p\<close> analogue of Theorem 5.1, in theory
   \<open>Lp_Approximation\<close> for the 1-d case): unlike the 1-d network, \<open>multivariate_network\<close> is NOT
   continuous in \<open>z\<close> (\<open>column_sign\<close> is a \<open>\<plusminus>1\<close>-valued step function of \<open>z\<close>, jumping at
-  \<open>in_cell\<close>/height-cell boundaries), so the 1-d \<open>L^p\<close> proof's continuity-to-Henstock-Kurzweil
-  bridge (\<open>Lp_norm_continuous_eq\<close>) is unavailable here. The route instead is Borel
+  \<open>in_cell\<close>/height-cell boundaries), so integrability cannot come from continuity. The route instead is Borel
   MEASURABILITY: \<open>column_sign\<close> is built from finitely many \<open>in_cell\<close> membership tests, each a
   Borel set (\<open>atLeastAtMost_borel\<close>/\<open>greaterThanAtMost_borel\<close>), composed with the continuous
   coordinate projections \<open>z$r\<close>, so \<open>multivariate_network\<close> is measurable even though it is not
@@ -2405,7 +1871,7 @@ lemma multivariate_Lp_norm_integrable_eq:
   using g_int unfolding multivariate_Lp_norm_def by simp
 
 text \<open>
-  The extended-real norm \<open>Lp_enorm\<close> (\<^file>\<open>Lp_Inequalities.thy\<close>) agrees with this one on
+  The extended-real norm \<open>Lp_enorm\<close> (\<^file>\<open>Mollifiers_Lp/Lp_Inequalities.thy\<close>) agrees with this one on
   integrable arguments, which is what lets Theorems 5.3 and 5.4 be stated in \<open>[0,\<infinity>]\<close> while
   their proofs run in \<^typ>\<open>real\<close>.
 \<close>
@@ -2706,6 +2172,126 @@ proof -
   have sup: "Sup ((\<lambda>z. \<bar>translated_multivariate_network \<sigma> f v r0 a b N w z-f z\<bar>) ` ?T) < e"
     by (rule strict_sup_from_half_bound[OF ne e point])
   show ?thesis by (intro exI[where x=N] exI[where x=w]) (use N w sup in simp)
+qed
+
+subsection \<open>Dimension two: equation (5.1) as printed\<close>
+
+text \<open>
+  For two coordinates, indexed by \<open>bool\<close> with the distinguished coordinate \<open>True\<close>, the
+  operator is the double sum of equation (5.1).  The source's \<open>x\<^sub>i\<close> and \<open>y\<^sub>j\<close> are the list
+  entries \<open>i+1\<close> and \<open>j+1\<close>.
+\<close>
+
+(* Equation (5.1): the point with first coordinate x and distinguished coordinate y. *)
+definition plane_point :: "real \<Rightarrow> real \<Rightarrow> (real, bool) vec" where
+  "plane_point x y = (\<chi> r. if r then y else x)"
+
+(* Auxiliary for equation (5.1): the columns of the two-dimensional grid. *)
+lemma column_index_bool:
+  "column_index True N = (\<lambda>i. (\<lambda>r. if r then undefined else i)) ` {1..N}"
+proof -
+  have mem: "\<And>k. k \<in> column_index True N \<longleftrightarrow> k True = undefined \<and> k False \<in> {1..N}"
+    unfolding column_index_def PiE_def extensional_def by auto
+  have rep: "\<And>k :: bool \<Rightarrow> nat. k True = undefined \<Longrightarrow> k = (\<lambda>r. if r then undefined else k False)"
+    by (rule ext) auto
+  show ?thesis
+  proof (rule set_eqI)
+    fix k :: "bool \<Rightarrow> nat"
+    show "k \<in> column_index True N \<longleftrightarrow> k \<in> (\<lambda>i. (\<lambda>r. if r then undefined else i)) ` {1..N}"
+    proof
+      assume "k \<in> column_index True N"
+      then have k: "k True = undefined" "k False \<in> {1..N}" using mem by auto
+      then show "k \<in> (\<lambda>i. (\<lambda>r. if r then undefined else i)) ` {1..N}"
+        using rep[of k, OF k(1)] by (intro image_eqI[where x = "k False"]) auto
+    next
+      assume "k \<in> (\<lambda>i. (\<lambda>r. if r then undefined else i)) ` {1..N}"
+      then show "k \<in> column_index True N" using mem by auto
+    qed
+  qed
+qed
+
+(* Equation (5.1): in dimension two the operator is the printed double sum. *)
+theorem multivariate_network_two_dim:
+  fixes f :: "(real, bool) vec \<Rightarrow> real"
+  shows "multivariate_network \<sigma> f True xs N w z =
+     (\<Sum>i\<in>{1..N}. \<Sum>j\<in>{1..N}.
+        (f (plane_point (xs ! (i+1)) (xs ! (j+1))) - f (plane_point (xs ! (i+1)) (xs ! j)))
+          * \<sigma> (w * (if in_cell xs i (z $ False) \<and> xs ! (j+1) \<le> z $ True then 1 else -1)
+               * norm (z - plane_point ((xs ! i + xs ! (i+1)) / 2) ((xs ! j + xs ! (j+1)) / 2))))
+   + (\<Sum>i\<in>{1..N}. f (plane_point (xs ! (i+1)) (xs ! 1))
+          * \<sigma> (w * (if in_cell xs i (z $ False) \<and> xs ! 1 \<le> z $ True then 1 else -1)
+               * norm (z - plane_point ((xs ! i + xs ! (i+1)) / 2) ((xs ! 0 + xs ! 1) / 2))))"
+proof -
+  define K :: "nat \<Rightarrow> bool \<Rightarrow> nat" where "K i = (\<lambda>r. if r then undefined else i)" for i
+  have inj: "inj_on K {1..N}"
+    unfolding inj_on_def K_def by (auto dest: fun_cong[where x = False])
+  have img: "column_index True N = K ` {1..N}"
+    unfolding column_index_bool K_def ..
+  have sp: "sample_point True xs (K i) j = plane_point (xs ! (i+1)) (xs ! (j+1))" for i j
+    by (simp add: sample_point_def plane_point_def K_def vec_eq_iff)
+  have gp: "grid_point True xs (K i) j
+      = plane_point ((xs ! i + xs ! (i+1)) / 2) ((xs ! j + xs ! (j+1)) / 2)" if "j \<noteq> 0" for i j
+    using that by (simp add: grid_point_def plane_point_def K_def vec_eq_iff)
+  have sa: "sigma_anchor True xs (K i) 0
+      = plane_point ((xs ! i + xs ! (i+1)) / 2) ((xs ! 0 + xs ! 1) / 2)" for i
+    by (simp add: sigma_anchor_def plane_point_def K_def vec_eq_iff)
+  have ic: "in_column True xs (K i) z \<longleftrightarrow> in_cell xs i (z $ False)" for i
+  proof
+    assume "in_column True xs (K i) z"
+    then have "in_cell xs (K i False) (z $ False)" unfolding in_column_def by blast
+    then show "in_cell xs i (z $ False)" by (simp add: K_def)
+  next
+    assume a: "in_cell xs i (z $ False)"
+    show "in_column True xs (K i) z"
+      unfolding in_column_def
+    proof (intro allI impI)
+      fix r :: bool assume "r \<noteq> True"
+      then have "r = False" by simp
+      then show "in_cell xs (K i r) (z $ r)" using a by (simp add: K_def)
+    qed
+  qed
+  have cs: "column_sign True xs (K i) j z
+      = (if in_cell xs i (z $ False) \<and> xs ! (j+1) \<le> z $ True then 1 else -1)" for i j
+    by (simp add: column_sign_def ic)
+  have "multivariate_network \<sigma> f True xs N w z =
+     (\<Sum>i\<in>{1..N}. \<Sum>j\<in>{1..N}.
+        (f (sample_point True xs (K i) j) - f (sample_point True xs (K i) (j - 1)))
+          * \<sigma> (w * column_sign True xs (K i) j z * norm (z - grid_point True xs (K i) j)))
+   + (\<Sum>i\<in>{1..N}. f (sample_point True xs (K i) 0)
+          * \<sigma> (w * column_sign True xs (K i) 0 z * norm (z - sigma_anchor True xs (K i) 0)))"
+    unfolding multivariate_network_def img by (simp only: sum.reindex[OF inj] o_def)
+  also have "\<dots> =
+     (\<Sum>i\<in>{1..N}. \<Sum>j\<in>{1..N}.
+        (f (plane_point (xs ! (i+1)) (xs ! (j+1))) - f (plane_point (xs ! (i+1)) (xs ! j)))
+          * \<sigma> (w * (if in_cell xs i (z $ False) \<and> xs ! (j+1) \<le> z $ True then 1 else -1)
+               * norm (z - plane_point ((xs ! i + xs ! (i+1)) / 2) ((xs ! j + xs ! (j+1)) / 2))))
+   + (\<Sum>i\<in>{1..N}. f (plane_point (xs ! (i+1)) (xs ! 1))
+          * \<sigma> (w * (if in_cell xs i (z $ False) \<and> xs ! 1 \<le> z $ True then 1 else -1)
+               * norm (z - plane_point ((xs ! i + xs ! (i+1)) / 2) ((xs ! 0 + xs ! 1) / 2))))"
+  proof -
+    have inner: "(f (sample_point True xs (K i) j) - f (sample_point True xs (K i) (j - 1)))
+          * \<sigma> (w * column_sign True xs (K i) j z * norm (z - grid_point True xs (K i) j))
+        = (f (plane_point (xs ! (i+1)) (xs ! (j+1))) - f (plane_point (xs ! (i+1)) (xs ! j)))
+          * \<sigma> (w * (if in_cell xs i (z $ False) \<and> xs ! (j+1) \<le> z $ True then 1 else -1)
+               * norm (z - plane_point ((xs ! i + xs ! (i+1)) / 2) ((xs ! j + xs ! (j+1)) / 2)))"
+      if "j \<in> {1..N}" for i j
+    proof -
+      have j0: "j \<noteq> 0" and jm: "j - 1 + 1 = j" using that by auto
+      show ?thesis unfolding sp gp[OF j0] cs jm ..
+    qed
+    have bdry: "f (sample_point True xs (K i) 0)
+          * \<sigma> (w * column_sign True xs (K i) 0 z * norm (z - sigma_anchor True xs (K i) 0))
+        = f (plane_point (xs ! (i+1)) (xs ! 1))
+          * \<sigma> (w * (if in_cell xs i (z $ False) \<and> xs ! 1 \<le> z $ True then 1 else -1)
+               * norm (z - plane_point ((xs ! i + xs ! (i+1)) / 2) ((xs ! 0 + xs ! 1) / 2)))" for i
+      unfolding sp sa cs by simp
+    show ?thesis
+      apply (intro arg_cong2[where f = "(+)"] sum.cong refl)
+       apply (rule inner, assumption)
+      apply (rule bdry)
+      done
+  qed
+  finally show ?thesis .
 qed
 
 end

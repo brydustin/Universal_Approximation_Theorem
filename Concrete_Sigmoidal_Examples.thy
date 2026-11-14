@@ -1,7 +1,7 @@
 section \<open>Applications to Specific Sigmoidal Functions\<close>
 
 theory Concrete_Sigmoidal_Examples
-  imports Universal_Approximation_1d Simultaneous_Approximation Lp_Approximation Simultaneous_Approximation_General_j
+  imports Asymptotic_Qualitative_Properties Simultaneous_Approximation Lp_Approximation
 begin
 
 text \<open>
@@ -16,7 +16,7 @@ text \<open>
 \<close>
 (* Auxiliary for Corollaries 6.1-6.2; not separately numbered. *)
 lemma sigmoid_is_bounded_function: "bounded_function sigmoid"
-  unfolding bounded_function_def
+  unfolding bounded_function_bdd_above
 proof (intro bdd_aboveI)
   fix y assume "y \<in> range (\<lambda>x::real. \<bar>sigmoid x\<bar>)"
   then obtain x where y_def: "y = \<bar>sigmoid x\<bar>"
@@ -26,50 +26,9 @@ proof (intro bdd_aboveI)
 qed
 
 text \<open>
-  Corollary 6.1, part (i): specializing \<open>sigmoidal_approximation_theorem\<close> (Theorem 2.1) to
-  \<open>\<sigma> = sigmoid\<close> gives the paper's own concrete uniform-approximation statement for the
-  logistic-function network \<open>G_Nf\<close>, with no further hypotheses on \<open>\<sigma>\<close> to discharge.
-\<close>
-(* Corollary 6.1(i): existence-only specialization; prescribed weight is not asserted here. *)
-corollary logistic_approximation_theorem:
-  fixes f :: "real \<Rightarrow> real"
-  assumes a_lt_b: "a < b"
-  assumes contin_f: "continuous_on {a..b} f"
-  assumes eps_pos: "0 < \<epsilon>"
-  defines "xs N \<equiv> unif_part a b N"
-  shows "\<exists>N::nat. \<exists>(w::real) > 0. (N > 0) \<and>
-           (\<forall>x \<in> {a..b}.
-               \<bar>(\<Sum>k\<in>{2..N+1}. (f(xs N ! k) - f(xs N ! (k - 1))) * sigmoid(w * (x - xs N ! k)))
-                              + f(a) * sigmoid(w * (x - xs N ! 0)) - f x\<bar> < \<epsilon>)"
-  unfolding xs_def
-  by (rule sigmoidal_approximation_theorem[OF sigmoid_is_sigmoidal sigmoid_is_bounded_function
-        a_lt_b contin_f eps_pos])
-
-text \<open>
-  Corollary 6.1, part (ii): the simultaneous-derivative analogue, specializing
-  \<open>forward_diff_one_approximation\<close> (Theorem 4.1, \<open>j=1\<close> case, theory
-  \<open>Simultaneous_Approximation\<close> -- now fully assembled) to \<open>\<sigma>=sigmoid\<close>. Unlike part (i), this
-  needs \<open>f\<in>C^2\<close> (\<open>C_k_on 2 f U\<close>), matching the paper's own \<open>f\<in>C_b^{n+1}[a,b]\<close> hypothesis for
-  \<open>n=1\<close>.
-\<close>
-(* Corollary 6.1(ii): first-derivative, existence-only specialization. *)
-corollary logistic_approximation_theorem_derivative:
-  fixes f :: "real \<Rightarrow> real"
-  assumes a_lt_b: "a < b"
-  assumes Ck: "C_k_on 2 f U"
-  assumes ab_subset: "{a..b} \<subseteq> U"
-  assumes eps_pos: "0 < \<epsilon>"
-  shows "\<exists>N w. N > 3 \<and> w > 0 \<and>
-           (\<forall>x \<in> {a..b}. \<bar>Gj_network sigmoid f (unif_part a b N) ((b - a) / real N) N 1 w x
-                          - deriv f x\<bar> < \<epsilon>)"
-  by (rule forward_diff_one_approximation[OF sigmoid_is_sigmoidal sigmoid_is_bounded_function
-        a_lt_b Ck ab_subset eps_pos])
-
-text \<open>
-  Before Corollary 6.1 the paper isolates a sharper, fully explicit form of the generic
-  saturation lemma (\<open>sigmoidal_uniform_approximation\<close>, theory
-  \<open>Asymptotic_Qualitative_Properties\<close>) specific to the logistic function: for \<open>N>2\<close> the
-  threshold \<open>\<omega>\<close> that lemma only asserts \<^emph>\<open>exists\<close> can be written down explicitly, as
+  Before Corollary 6.1 the paper isolates an explicit form of Lemma 2.1
+  (\<open>sigmoidal_saturated\<close>, theory \<open>Sigmoidal_Functions\<close>) for the logistic function: for \<open>N>2\<close>
+  the threshold \<open>\<omega>\<close>, which that lemma only asserts to exist, can be written down as
   \<open>\<omega> = (1/h)\<sqdot>ln(N-1)\<close>, and the saturation error is exactly \<open>1/N\<close> rather than an arbitrary
   \<open>\<epsilon>\<close>. This is the fact used (with a fixed \<open>N\<close>, not an \<open>\<epsilon>\<close>-driven one) to write down the
   concrete network in Corollary 6.1. Both directions reduce to the same algebra: for
@@ -137,7 +96,7 @@ qed
 text \<open>
   Bundling both directions with the paper's own explicit threshold
   \<open>\<omega> := (1/h)\<sqdot>ln(N-1)\<close> (for a mesh width \<open>h>0\<close> and node \<open>x_k\<close>): this is the concrete,
-  \<open>N\<close>-driven counterpart of \<open>sigmoidal_uniform_approximation_dist\<close> used implicitly in
+  \<open>N\<close>-driven counterpart of \<open>sigmoidal_saturated\<close> used implicitly in
   Corollary 6.1's statement of \<open>G_Nf\<close> with the specific weight \<open>w \<ge> (N/(b-a))\<sqdot>ln(N-1)\<close>.
 \<close>
 (* Section 6: explicit logistic threshold preceding Corollary 6.1 (unnumbered). *)
@@ -285,7 +244,7 @@ qed
 lemma gompertz_is_bounded_function:
   assumes "\<alpha> > 0"
   shows "bounded_function (sigmoid_gompertz \<alpha> \<beta>)"
-  unfolding bounded_function_def
+  unfolding bounded_function_bdd_above
 proof (intro bdd_aboveI)
   fix y assume "y \<in> range (\<lambda>x. \<bar>sigmoid_gompertz \<alpha> \<beta> x\<bar>)"
   then obtain x where y_def: "y = \<bar>sigmoid_gompertz \<alpha> \<beta> x\<bar>"
@@ -428,44 +387,6 @@ proof -
 qed
 
 text \<open>
-  Corollary 6.2, part (i), the exact analogue of \<open>logistic_approximation_theorem\<close> above:
-  Theorem 2.1 applies directly to any Gompertz sigmoid.
-\<close>
-(* Corollary 6.2(i): existence-only specialization; prescribed weight is not asserted here. *)
-corollary gompertz_approximation_theorem:
-  fixes f :: "real \<Rightarrow> real"
-  assumes \<alpha>_pos: "\<alpha> > 0" and \<beta>_pos: "\<beta> > 0"
-  assumes a_lt_b: "a < b"
-  assumes contin_f: "continuous_on {a..b} f"
-  assumes eps_pos: "0 < \<epsilon>"
-  defines "xs N \<equiv> unif_part a b N"
-  shows "\<exists>N::nat. \<exists>(w::real) > 0. (N > 0) \<and>
-           (\<forall>x \<in> {a..b}.
-               \<bar>(\<Sum>k\<in>{2..N+1}. (f(xs N ! k) - f(xs N ! (k - 1))) * sigmoid_gompertz \<alpha> \<beta> (w * (x - xs N ! k)))
-                              + f(a) * sigmoid_gompertz \<alpha> \<beta> (w * (x - xs N ! 0)) - f x\<bar> < \<epsilon>)"
-  unfolding xs_def
-  by (rule sigmoidal_approximation_theorem[OF gompertz_is_sigmoidal[OF \<alpha>_pos \<beta>_pos]
-        gompertz_is_bounded_function[OF \<alpha>_pos] a_lt_b contin_f eps_pos])
-
-text \<open>
-  Corollary 6.2, part (ii): the simultaneous-derivative analogue for the Gompertz family,
-  mirroring \<open>logistic_approximation_theorem_derivative\<close> exactly.
-\<close>
-(* Corollary 6.2(ii): first-derivative, existence-only specialization. *)
-corollary gompertz_approximation_theorem_derivative:
-  fixes f :: "real \<Rightarrow> real"
-  assumes \<alpha>_pos: "\<alpha> > 0" and \<beta>_pos: "\<beta> > 0"
-  assumes a_lt_b: "a < b"
-  assumes Ck: "C_k_on 2 f U"
-  assumes ab_subset: "{a..b} \<subseteq> U"
-  assumes eps_pos: "0 < \<epsilon>"
-  shows "\<exists>N w. N > 3 \<and> w > 0 \<and>
-           (\<forall>x \<in> {a..b}. \<bar>Gj_network (sigmoid_gompertz \<alpha> \<beta>) f (unif_part a b N)
-                            ((b - a) / real N) N 1 w x - deriv f x\<bar> < \<epsilon>)"
-  by (rule forward_diff_one_approximation[OF gompertz_is_sigmoidal[OF \<alpha>_pos \<beta>_pos]
-        gompertz_is_bounded_function[OF \<alpha>_pos] a_lt_b Ck ab_subset eps_pos])
-
-text \<open>
   A third example, of a different kind.  The logistic and Gompertz sigmoids are both smooth;
   \<^const>\<open>heaviside\<close> is the discontinuous one, and it is what shows that the hypothesis the
   \<open>L\<^sup>p\<close> theorems carry -- \<open>\<sigma> \<in> borel_measurable borel\<close> -- is genuinely weaker than the
@@ -482,7 +403,7 @@ text \<open>
 
 (* Auxiliary for Corollaries 6.1-6.2; not separately numbered. *)
 lemma heaviside_is_bounded_function: "bounded_function heaviside"
-  unfolding bounded_function_def
+  unfolding bounded_function_bdd_above
   by (rule bdd_aboveI[of _ 1]) (auto simp: heaviside_def)
 
 (* Auxiliary for Corollaries 6.1-6.2; not separately numbered. *)
@@ -549,12 +470,12 @@ definition logistic_paper_weight where
 (* Corollary 6.1: one N approximates f and every derivative through order n. *)
 corollary logistic_paper_joint_approximation:
   assumes ab: "a < b" and ck: "C_k_on (Suc n) f U" and sub: "{a..b} \<subseteq> U"
-    and n: "1 \<le> n" and e: "0 < e" and delta: "0 < delta"
+    and e: "0 < e" and delta: "0 < delta"
   shows "\<exists>N. n+3 < N \<and> 0 < logistic_paper_weight a b delta N \<and>
     Sup ((\<lambda>x. \<bar>G_network sigmoid f a b N (logistic_paper_weight a b delta N) x - f x\<bar>) ` {a..b}) < e \<and>
     (\<forall>j\<in>{1..n}. Sup ((\<lambda>x. \<bar>Gj_network sigmoid f (unif_part a b N) ((b-a)/N)
         N j (logistic_paper_weight a b delta N) x - (deriv ^^ j) f x\<bar>) ` {a..b}) < e)"
-proof (rule joint_approximation_prescribed_weights[OF sigmoid_is_bounded_function ab ck sub n e])
+proof (rule joint_approximation_prescribed_weights[OF sigmoid_is_bounded_function ab ck sub e])
   fix N :: nat assume N: "3 < N"
   have lp: "0 < ln (real N-1)" using N by simp
   have "0 < real N/(b-a) * ln (real N-1)" using ab N lp by (intro mult_pos_pos divide_pos_pos) auto
@@ -565,10 +486,18 @@ next
   have h: "0 < (b-a)/real N" using ab N by simp
   have w: "(1 / ((b-a)/real N)) * ln (real N-1) < logistic_paper_weight a b delta N"
     unfolding logistic_paper_weight_def using delta by simp
-  show "\<forall>k < N+2.
-      (\<forall>y. y - unif_part a b N ! k \<ge> (b-a)/N \<longrightarrow> \<bar>sigmoid (logistic_paper_weight a b delta N*(y-unif_part a b N ! k))-1\<bar> < 1/N) \<and>
-      (\<forall>y. y - unif_part a b N ! k \<le> -((b-a)/N) \<longrightarrow> \<bar>sigmoid (logistic_paper_weight a b delta N*(y-unif_part a b N ! k))\<bar> < 1/N)"
-    using logistic_step_saturation[OF _ h w] N by auto
+  have N2: "2 < N" using N by simp
+  show "saturated sigmoid (logistic_paper_weight a b delta N) ((b - a) / real N) (1 / real N)"
+    unfolding saturated_def
+  proof (intro conjI allI impI)
+    fix t :: real assume "(b - a) / real N \<le> t"
+    then show "\<bar>sigmoid (logistic_paper_weight a b delta N * t) - 1\<bar> \<le> 1 / real N"
+      using logistic_step_saturation(1)[OF N2 h w, of t 0] by simp
+  next
+    fix t :: real assume "t \<le> - ((b - a) / real N)"
+    then show "\<bar>sigmoid (logistic_paper_weight a b delta N * t)\<bar> \<le> 1 / real N"
+      using logistic_step_saturation(2)[OF N2 h w, of t 0] by simp
+  qed
 qed
 
 (* Corollary 6.2: the printed Gompertz weight; the logarithms are inside absolute values. *)
@@ -615,8 +544,10 @@ proof -
   have eq: "gompertz_paper_weight alpha beta a b delta N =
       real N/((b-a)*beta) * max \<bar>?A\<bar> \<bar>?B\<bar> + delta"
     by (rule gompertz_paper_weight_eq[OF alpha N1])
-  show "0 < gompertz_paper_weight alpha beta a b delta N"
-    unfolding eq using pref delta by (smt (verit) abs_ge_zero mult_nonneg_nonneg)
+  have "0 \<le> real N/((b-a)*beta) * max \<bar>?A\<bar> \<bar>?B\<bar>"
+    using pref by (intro mult_nonneg_nonneg) auto
+  then show "0 < gompertz_paper_weight alpha beta a b delta N"
+    unfolding eq using delta by linarith
   have scaled: "max ((1/beta)*?A) (-((1/beta)*?B)) = (1/beta) * max ?A (-?B)"
     using beta by (simp add: max_divide_distrib_right)
   have max_le: "max ?A (-?B) \<le> max \<bar>?A\<bar> \<bar>?B\<bar>"
@@ -636,14 +567,14 @@ qed
 corollary gompertz_paper_joint_approximation:
   assumes alpha: "0 < alpha" and beta: "0 < beta"
     and ab: "a < b" and ck: "C_k_on (Suc n) f U" and sub: "{a..b} \<subseteq> U"
-    and n: "1 \<le> n" and e: "0 < e" and delta: "0 < delta"
+    and e: "0 < e" and delta: "0 < delta"
   shows "\<exists>N. n+3 < N \<and> 0 < gompertz_paper_weight alpha beta a b delta N \<and>
     Sup ((\<lambda>x. \<bar>G_network (sigmoid_gompertz alpha beta) f a b N
       (gompertz_paper_weight alpha beta a b delta N) x - f x\<bar>) ` {a..b}) < e \<and>
     (\<forall>j\<in>{1..n}. Sup ((\<lambda>x. \<bar>Gj_network (sigmoid_gompertz alpha beta) f
       (unif_part a b N) ((b-a)/N) N j (gompertz_paper_weight alpha beta a b delta N) x
         - (deriv ^^ j) f x\<bar>) ` {a..b}) < e)"
-proof (rule joint_approximation_prescribed_weights[OF gompertz_is_bounded_function[OF alpha] ab ck sub n e])
+proof (rule joint_approximation_prescribed_weights[OF gompertz_is_bounded_function[OF alpha] ab ck sub e])
   fix N :: nat assume N: "3 < N"
   show "0 < gompertz_paper_weight alpha beta a b delta N"
     by (rule gompertz_paper_weight_sufficient(1)[OF alpha beta ab delta N])
@@ -652,12 +583,20 @@ next
   have N1: "1 < N" using N by simp
   have h: "0 < (b-a)/real N" using ab N by simp
   note w = gompertz_paper_weight_sufficient[OF alpha beta ab delta N]
-  show "\<forall>k < N+2.
-      (\<forall>y. y - unif_part a b N ! k \<ge> (b-a)/N \<longrightarrow>
-        \<bar>sigmoid_gompertz alpha beta (gompertz_paper_weight alpha beta a b delta N*(y-unif_part a b N ! k))-1\<bar> < 1/N) \<and>
-      (\<forall>y. y - unif_part a b N ! k \<le> -((b-a)/N) \<longrightarrow>
-        \<bar>sigmoid_gompertz alpha beta (gompertz_paper_weight alpha beta a b delta N*(y-unif_part a b N ! k))\<bar> < 1/N)"
-    using gompertz_step_saturation[OF alpha beta N1 h w] by (auto simp: minus_divide_left)
+  show "saturated (sigmoid_gompertz alpha beta) (gompertz_paper_weight alpha beta a b delta N)
+          ((b - a) / real N) (1 / real N)"
+    unfolding saturated_def
+  proof (intro conjI allI impI)
+    fix t :: real assume "(b - a) / real N \<le> t"
+    then show "\<bar>sigmoid_gompertz alpha beta (gompertz_paper_weight alpha beta a b delta N * t) - 1\<bar>
+        \<le> 1 / real N"
+      using gompertz_step_saturation(1)[OF alpha beta N1 h w, of t 0] by simp
+  next
+    fix t :: real assume "t \<le> - ((b - a) / real N)"
+    then show "\<bar>sigmoid_gompertz alpha beta (gompertz_paper_weight alpha beta a b delta N * t)\<bar>
+        \<le> 1 / real N"
+      using gompertz_step_saturation(2)[OF alpha beta N1 h w, of t 0] by simp
+  qed
 qed
 
 end

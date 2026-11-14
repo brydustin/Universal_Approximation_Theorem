@@ -1,14 +1,14 @@
 section \<open>Networks with the mollifier-integral coefficients of (3.4)\<close>
 
 theory Mollifier_Networks
-  imports Mollifiers Multivariate_Approximation
+  imports "Mollifiers_Lp.Mollifiers" "Mollifiers_Lp.Lp_Restriction" Lp_Approximation Multivariate_Approximation
 begin
 
 text \<open>
   The networks the paper actually writes down.  Theorem 3.1 (\<^file>\<open>Lp_Approximation.thy\<close>)
   and Theorem 5.3 (\<^file>\<open>Multivariate_Approximation.thy\<close>) approximate a \<^emph>\<open>continuous\<close>
   target, and their coefficients are increments \<open>g(x\<^sub>j) - g(x\<^sub>j\<^sub>-\<^sub>1)\<close> of that target.  Composing
-  them with the mollified target of \<^file>\<open>Mollifiers.thy\<close> turns those increments into the
+  them with the mollified target of \<^file>\<open>Mollifiers_Lp/Mollifiers.thy\<close> turns those increments into the
   explicit convolution integrals of equation (3.4): \<open>mollifier_coefficient\<close>.
 
   The point of this theory is that the resulting statements are constructive in the
@@ -24,19 +24,6 @@ definition mollifier_coefficient where
   "mollifier_coefficient S f k u v =
     (\<integral>y. mollifier k (u-y)*f y \<partial>(lebesgue_on S)) -
     (\<integral>y. mollifier k (v-y)*f y \<partial>(lebesgue_on S))"
-
-(* Coefficient formulas following (3.4): the literal whole-space integrals of the zero extension. *)
-lemma mollifier_coefficient_zero_extension:
-  fixes S :: "'a::euclidean_space set"
-  assumes Sm: "S \<in> sets borel"
-  shows "mollifier_coefficient S f k u v =
-    (\<integral>y. mollifier k (u-y)*zero_extension S f y \<partial>lebesgue) -
-    (\<integral>y. mollifier k (v-y)*zero_extension S f y \<partial>lebesgue)"
-proof -
-  have "mollifier_coefficient S f k u v = mollified_target S f k u-mollified_target S f k v"
-    by (simp only: mollifier_coefficient_def mollified_target_def)
-  then show ?thesis by (simp only: mollified_target_zero_extension[OF Sm])
-qed
 
 (* Coefficient formulas following (3.4): equivalent single-integral difference, valid also for unbounded Lp targets. *)
 lemma mollifier_coefficient_single_integral:

@@ -1,49 +1,8 @@
 section \<open>Asymptotic and Qualitative Properties\<close>
 
 theory Asymptotic_Qualitative_Properties
-  imports Derivative_Identities_Smoothness "HOL-Real_Asymp.Real_Asymp"
+  imports Derivative_Identities_Smoothness Sigmoidal_Functions "HOL-Real_Asymp.Real_Asymp"
 begin
-
-subsection \<open>The \<open>\<epsilon>\<close>--\<open>N\<close> form of limits at infinity\<close>
-
-(* Auxiliary; not in the source. Moved here from the former parent session. *)
-lemma eventually_at_top_semilattice:
-  fixes P :: "'a::semilattice_sup \<Rightarrow> bool"
-  shows "eventually P at_top \<longleftrightarrow> (\<exists>N. \<forall>x \<ge> N. P x)"
-  unfolding at_top_def
-  by (subst eventually_INF_base)
-     (auto simp: eventually_principal intro: sup.cobounded1 sup.cobounded2)
-
-(* Auxiliary; not in the source. *)
-lemma eventually_at_bot_semilattice:
-  fixes P :: "'a::semilattice_inf \<Rightarrow> bool"
-  shows "eventually P at_bot \<longleftrightarrow> (\<exists>N. \<forall>x \<le> N. P x)"
-  unfolding at_bot_def
-  by (subst eventually_INF_base)
-     (auto simp: eventually_principal intro: inf.cobounded1 inf.cobounded2)
-
-(* Auxiliary; not in the source. *)
-lemma tendsto_at_top_eq:
-  fixes f :: "'a::semilattice_sup \<Rightarrow> 'b :: metric_space"
-  shows "(f \<longlongrightarrow> L) at_top \<longleftrightarrow> (\<forall>e>0. \<exists>N. \<forall>n\<ge>N. dist (f n) L < e)"
-  by (simp add: tendsto_iff eventually_at_top_semilattice)
-
-(* Auxiliary; not in the source. *)
-corollary tendsto_at_top_epsilon_def:
-  "(f \<longlongrightarrow> L) at_top = (\<forall> \<epsilon> > 0. \<exists>N. \<forall>x \<ge> N. \<bar>(f (x::real)::real) - L\<bar> < \<epsilon>)"
-  by (simp add: tendsto_at_top_eq dist_norm)
-
-(* Auxiliary; not in the source. *)
-lemma tendsto_at_bot_eq:
-  fixes f :: "'a::semilattice_inf \<Rightarrow> 'b :: metric_space"
-  shows "(f \<longlongrightarrow> L) at_bot \<longleftrightarrow> (\<forall>e>0. \<exists>N. \<forall>n\<le>N. dist (f n) L < e)"
-  by (simp add: tendsto_iff eventually_at_bot_semilattice)
-
-(* Auxiliary; not in the source. *)
-corollary tendsto_at_bot_epsilon_def:
-  "(f \<longlongrightarrow> L) at_bot = (\<forall> \<epsilon> > 0. \<exists>N. \<forall>x \<le> N. \<bar>(f (x::real)::real) - L\<bar> < \<epsilon>)"
-  by (simp add: tendsto_at_bot_eq dist_norm)
-
 subsection \<open>Limits at Infinity of Sigmoid and its Derivative\<close>
 
 text \<open>
@@ -58,49 +17,11 @@ text \<open>
 
 (* Auxiliary logistic-function property for Section 6; not separately numbered. *)
 lemma lim_sigmoid_infinity: "((\<lambda>x::real. sigmoid x) \<longlongrightarrow> 1) at_top"
-proof(subst tendsto_at_top_epsilon_def, clarify)
-  fix \<epsilon> :: real
-  assume \<epsilon>_pos: "0 < \<epsilon>"
-
-  then obtain N where N_def: "\<forall>x \<ge> N. exp (- x) < \<epsilon>"
-    by (metis dual_order.trans exp_le_cancel_iff exp_ln gt_ex le_minus_iff linorder_not_less)
-    
-  have "\<forall>x \<ge> N. \<bar>sigmoid x - 1\<bar> \<le> exp (-x)"
-    by (smt(verit, best) divide_inverse exp_gt_zero exp_minus_inverse
-        mult_le_cancel_left_pos sigmoid_alt_def sigmoid_def sigmoid_symmetry)
-
-  then have "\<forall>x \<ge> N. \<bar>sigmoid x - 1\<bar> < \<epsilon>"
-    by (meson N_def order_le_less_trans)
-  then show "\<exists>N. \<forall>x \<ge> N. \<bar>sigmoid x - 1\<bar> < \<epsilon>"
-    by blast
-qed
+  unfolding sigmoid_def[abs_def] by real_asymp
 
 (* Auxiliary logistic-function property for Section 6; not separately numbered. *)
 lemma lim_sigmoid_minus_infinity: "((sigmoid::real \<Rightarrow> real) \<longlongrightarrow> 0) at_bot"
-proof (subst tendsto_at_bot_epsilon_def, clarify)
-  fix \<epsilon> :: real
-  assume \<epsilon>_pos: "0 < \<epsilon>"
-  
-  have "\<forall>x \<le> ln \<epsilon>. \<bar>sigmoid x - 0\<bar> < \<epsilon>"
-  proof(clarify)
-    fix x :: real
-    assume "x \<le> ln \<epsilon>"
-    then have "-x \<ge> - ln \<epsilon>"
-      by simp
-    then have f1: "exp (- x) \<ge> exp (- ln \<epsilon>)"
-      by simp
-    have "exp (- ln \<epsilon>) = 1 / \<epsilon>"
-      by (simp add: \<epsilon>_pos exp_minus inverse_eq_divide)
-    then have "1 + exp (- x) \<ge>  1 / \<epsilon>"
-      using f1 by auto
-    then have "sigmoid x \<le> \<epsilon>"
-       using \<epsilon>_pos le_imp_inverse_le sigmoid_alt_def by fastforce 
-    then show "\<bar>sigmoid x - 0\<bar> < \<epsilon>"
-      by (smt (verit, best) exp_ln exp_minus f1 inverse_inverse_eq sigmoid_alt_def sigmoid_pos)
-  qed
-  then show "\<exists>N::real. \<forall>x\<le>N. \<bar>sigmoid x - (0::real)\<bar> < \<epsilon>"
-    by (rule exI[where x="ln \<epsilon>"])
-qed
+  unfolding sigmoid_def[abs_def] by real_asymp
 
 (* Auxiliary logistic-function property for Section 6; not separately numbered. *)
 lemma sig_deriv_lim_at_top: "(deriv (sigmoid::real \<Rightarrow> real) \<longlongrightarrow> 0) at_top"
@@ -202,108 +123,17 @@ qed
 (* Auxiliary logistic-function property for Section 6; not separately numbered. *)
 corollary sigmoid_derivative_range:
   "0 < deriv sigmoid (x::real) \<and> deriv sigmoid x \<le> 1/4"
-  by (smt (verit, best) sigmoid_deriv_0 sigmoid_derivative_upper_bound sigmoid_positive_derivative)
+proof -
+  have "sigmoid x * (1 - sigmoid x) \<le> 1/4"
+    using zero_le_power2[of "sigmoid x - 1/2"] by (simp add: power2_eq_square algebra_simps)
+  then show ?thesis using sigmoid_positive_derivative[of x] by (simp add: sigmoid_derivative)
+qed
 
-subsection \<open>Sigmoidal and Heaviside Step Functions\<close>
-
-(* Definition 2.1: sigmoidal function. *)
-definition sigmoidal :: "(real \<Rightarrow> real) \<Rightarrow> bool" where
-  "sigmoidal f \<equiv> (f \<longlongrightarrow> 1) at_top \<and> (f \<longlongrightarrow> 0) at_bot"
+subsection \<open>The logistic function is sigmoidal\<close>
 
 (* Auxiliary logistic-function property for Section 6; not separately numbered. *)
 lemma sigmoid_is_sigmoidal: "sigmoidal sigmoid"
   unfolding sigmoidal_def
   by (simp add: lim_sigmoid_infinity lim_sigmoid_minus_infinity)
-
-(* Section 6: Heaviside example (unnumbered). *)
-definition heaviside :: "real \<Rightarrow> real" where
-  "heaviside x = (if x < 0 then 0 else 1)"
-
-(* Auxiliary logistic-function property for Section 6; not separately numbered. *)
-lemma heaviside_right: "x \<ge> 0 \<Longrightarrow> heaviside x = 1"
-  by (simp add: heaviside_def)
-
-(* Auxiliary logistic-function property for Section 6; not separately numbered. *)
-lemma heaviside_left: "x < 0 \<Longrightarrow> heaviside x = 0"
-  by (simp add: heaviside_def)
-
-(* Auxiliary logistic-function property for Section 6; not separately numbered. *)
-lemma heaviside_mono: "x < y \<Longrightarrow> heaviside x \<le> heaviside y"
-  by (simp add: heaviside_def)
-
-(* Auxiliary logistic-function property for Section 6; not separately numbered. *)
-lemma heaviside_limit_neg_infinity:
-  "(heaviside \<longlongrightarrow> 0) at_bot"
-  by(rule tendsto_eventually, subst eventually_at_bot_dense, meson heaviside_def)
-
-(* Auxiliary logistic-function property for Section 6; not separately numbered. *)
-lemma heaviside_limit_pos_infinity:
-  "(heaviside \<longlongrightarrow> 1) at_top"
-  by(rule tendsto_eventually, subst eventually_at_top_dense, meson heaviside_def order.asym) 
-
-(* Auxiliary logistic-function property for Section 6; not separately numbered. *)
-lemma heaviside_is_sigmoidal: "sigmoidal heaviside"
-  by (simp add: heaviside_limit_neg_infinity heaviside_limit_pos_infinity sigmoidal_def)
-
-subsection \<open>Uniform Approximation by Sigmoids\<close>
-(* Lemma 2.1: uniform saturation away from the nodes. *)
-lemma sigmoidal_uniform_approximation:  
-  assumes "sigmoidal \<sigma>"
-  assumes "(\<epsilon> :: real) > 0" and "(h :: real) > 0"    
-  shows "\<exists>(\<omega>::real)>0. \<forall>w\<ge>\<omega>. \<forall>k<length (xs :: real list).
-           (\<forall>x. x - xs!k \<ge> h   \<longrightarrow> \<bar>\<sigma> (w * (x - xs!k)) - 1\<bar> < \<epsilon>) \<and>
-           (\<forall>x. x - xs!k \<le> -h  \<longrightarrow> \<bar>\<sigma> (w * (x - xs!k))\<bar> < \<epsilon>)"
-proof -
-  text \<open>By the sigmoidal assumption, we extract the limits
-    \[
-      \lim_{x\to +\infty} \sigma(x) = 1
-      \quad\text{(limit at\_top)}
-      \quad\text{and}\quad
-      \lim_{x\to -\infty} \sigma(x) = 0
-      \quad\text{(limit at\_bot)}.
-    \]\<close>
-
-  have lim_at_top: "(\<sigma> \<longlongrightarrow> 1) at_top"
-    using assms(1) unfolding sigmoidal_def by simp
-  then obtain Ntop where Ntop_def: "\<forall>x \<ge> Ntop. \<bar>\<sigma> x - 1\<bar> < \<epsilon>"
-    using assms(2) tendsto_at_top_epsilon_def by blast
-
-  have lim_at_bot: "(\<sigma> \<longlongrightarrow> 0) at_bot"
-    using assms(1) unfolding sigmoidal_def by simp
-  then obtain Nbot where Nbot_def: "\<forall>x \<le> Nbot. \<bar>\<sigma> x\<bar> < \<epsilon>"
-    using assms(2) tendsto_at_bot_epsilon_def by fastforce
-
-  text \<open> Define \(\omega\) to control the approximation.\<close>
-
-  obtain  \<omega> where \<omega>_def: "\<omega> = max (max 1 (Ntop / h)) (-Nbot / h)"
-    by blast
-  then have \<omega>_pos: "0 < \<omega>" using assms(2) by simp
-
-  text \<open> Show that \(\omega\) satisfies the required property.\<close>
-  show ?thesis
-  proof (intro exI[where x = \<omega>] allI impI conjI insert \<omega>_pos)
-    fix w :: real and k :: nat and x :: real
-    assume w_ge_\<omega>: "\<omega> \<le> w"
-    assume k_bound: "k < length xs"
-
-    text \<open> Case 1: \(x - xs!k \ge h\).\<close>
-
-    have "w * h \<ge> Ntop"
-      using \<omega>_def assms(3) pos_divide_le_eq w_ge_\<omega> by auto
-
-    then show "x - xs!k \<ge> h \<Longrightarrow> \<bar>\<sigma> (w * (x - xs!k)) - 1\<bar> < \<epsilon>"
-      using Ntop_def
-      by (smt (verit) \<omega>_pos mult_less_cancel_left w_ge_\<omega>)
-
-    text \<open> Case 2: \(x - xs!k \le -\,h\).\<close>
-
-    have "-w * h \<le> Nbot"
-      using \<omega>_def assms(3) pos_divide_le_eq w_ge_\<omega>
-      by (smt (verit, ccfv_SIG) mult_minus_left) 
-    then show "x - xs!k \<le> -h \<Longrightarrow> \<bar>\<sigma> (w * (x - xs!k))\<bar> < \<epsilon>"
-      using Nbot_def
-      by (smt (verit, best) \<omega>_pos minus_mult_minus mult_less_cancel_left w_ge_\<omega>)
-  qed
-qed
 
 end

@@ -1,17 +1,26 @@
-section \<open>Reusable Facts about the Uniform Partition\<close>
+section \<open>The uniform partition\<close>
 
 theory Partition_Facts
-  imports Universal_Approximation_1d
+  imports "HOL-Analysis.Analysis"
 begin
 
 text \<open>
-  The partition arithmetic used to prove Theorem 2.1 (in \<^file>\<open>Universal_Approximation_1d.thy\<close>)
-  does not depend on \<open>f\<close> or \<open>\<sigma>\<close> at all -- only on \<open>a\<close>, \<open>b\<close>, \<open>N\<close>.  It was proved inline there as
-  part of one long proof; we re-derive it here as standalone, reusable lemmas so that Theorem 4.1
-  in \<^file>\<open>Derivative_Approximation.thy\<close> does not have to re-derive the same partition geometry
-  from scratch. Each lemma takes \<open>a\<close>, \<open>b\<close>, \<open>N\<close> (and, where needed, \<open>h\<close> and \<open>xs\<close>) as explicit
-  parameters with explicit hypotheses, rather than via a \<open>locale\<close>.
+  The nodes of the networks and the partition arithmetic used in the proofs of Theorems 2.1,
+  4.1, and 5.1.  It depends only on \<open>a\<close>, \<open>b\<close>, and \<open>N\<close>.  Each lemma takes these (and, where
+  needed, \<open>h\<close> and \<open>xs\<close>) as explicit parameters with explicit hypotheses.
 \<close>
+
+(* Theorem 2.1: uniform nodes, with the paper index shifted by one. *)
+definition unif_part :: "real \<Rightarrow> real \<Rightarrow> nat \<Rightarrow> real list" where
+  "unif_part a b N =
+     map (\<lambda>k. a + (real k -1 ) * ((b - a) / real N )) [0..<N+2]"
+
+(* For example, unif_part 0 1 4 = [-0.25, 0, 0.25, 0.5, 0.75, 1] :: real list.
+   Index 0 holds the exterior node x\<^sub>-\<^sub>1, so paper index k is list index k+1. *)
+
+(* Auxiliary for equation (2.2): the endpoint list includes the exterior node. *)
+lemma length_unif_part [simp]: "length (unif_part a b N) = N+2"
+  unfolding unif_part_def by simp
 
 (* Auxiliary partition fact for Theorems 2.1, 4.1 and 5.1; not separately numbered. *)
 lemma h_pos:
@@ -25,9 +34,15 @@ lemma xs_els:
   fixes a b :: real and N :: nat and h :: real and xs :: "real list"
   assumes h_def: "h = (b - a) / N" and xs_def: "xs = unif_part a b N"
   shows "\<And>k. k \<in> {0..N+1} \<longrightarrow> xs ! k = a + (real k - 1) * h"
-  unfolding xs_def h_def unif_part_def
-  by (metis (no_types, lifting) Suc_1 add_0 add_Suc_right atLeastAtMost_iff diff_zero
-      linorder_not_le not_less_eq_eq nth_map_upt)
+proof (clarify)
+  fix k assume "k \<in> {0..N+1}"
+  then have "k < N + 2 - 0" by simp
+  then have "map (\<lambda>k. a + (real k - 1) * ((b - a) / real N)) [0..<N+2] ! k
+      = a + (real (0 + k) - 1) * ((b - a) / real N)"
+    by (rule nth_map_upt)
+  then show "xs ! k = a + (real k - 1) * h"
+    unfolding xs_def h_def unif_part_def by (simp only: add_0)
+qed
 
 (* Auxiliary partition fact for Theorems 2.1, 4.1 and 5.1; not separately numbered. *)
 lemma zeroth_element:
@@ -61,14 +76,10 @@ lemma difference_of_terms:
   assumes h_def: "h = (b - a) / N" and xs_def: "xs = unif_part a b N"
   shows "\<And>j k. j \<in> {1..N+1} \<and> k \<in> {1..N+1} \<and> j \<le> k \<longrightarrow> xs ! k - xs ! j = h * (real k - j)"
 proof (clarify)
-  fix j k
-  assume j_type: "j \<in> {1..N + 1}" and k_type: "k \<in> {1..N + 1}" and j_leq_k: "j \<le> k"
-  have j_th_el: "xs ! j = a + (real j - 1) * h"
-    using j_type xs_els[OF h_def xs_def] by auto
-  have k_th_el: "xs ! k = a + (real k - 1) * h"
-    using k_type xs_els[OF h_def xs_def] by auto
-  then show "xs ! k - xs ! j = h * (real k - j)"
-    by (smt (verit, del_insts) j_th_el left_diff_distrib' mult.commute)
+  fix j k assume "j \<in> {1..N+1}" "k \<in> {1..N+1}" "j \<le> k"
+  then have "xs ! j = a + (real j - 1) * h" "xs ! k = a + (real k - 1) * h"
+    using xs_els[OF h_def xs_def] by auto
+  then show "xs ! k - xs ! j = h * (real k - real j)" by (simp add: algebra_simps)
 qed
 
 (* Auxiliary partition fact for Theorems 2.1, 4.1 and 5.1; not separately numbered. *)
@@ -76,8 +87,14 @@ lemma list_increasing:
   fixes a b :: real and N :: nat and h :: real and xs :: "real list"
   assumes a_lt_b: "a < b" and N_pos: "N > 0" and h_def: "h = (b - a) / N" and xs_def: "xs = unif_part a b N"
   shows "\<And>j k. j \<in> {1..N+1} \<and> k \<in> {1..N+1} \<and> j \<le> k \<longrightarrow> xs ! j \<le> xs ! k"
-  using difference_of_terms[OF h_def xs_def] h_pos[OF a_lt_b N_pos h_def]
-  by (smt (verit, ccfv_SIG) of_nat_eq_iff of_nat_mono zero_less_mult_iff)
+proof (clarify)
+  fix j k assume jk: "j \<in> {1..N+1}" "k \<in> {1..N+1}" "j \<le> k"
+  then have "xs ! k - xs ! j = h * (real k - real j)"
+    using difference_of_terms[OF h_def xs_def] by blast
+  moreover have "0 \<le> h * (real k - real j)"
+    using h_pos[OF a_lt_b N_pos h_def] jk(3) by simp
+  ultimately show "xs ! j \<le> xs ! k" by linarith
+qed
 
 (* Auxiliary partition fact for Theorems 2.1, 4.1 and 5.1; not separately numbered. *)
 lemma els_in_ab:
@@ -113,86 +130,45 @@ lemma exists_containing_interval:
   assumes x_in_ab: "x \<in> {a..b}"
   shows "\<exists>i. i \<in> {1..N} \<and> x \<in> {xs ! i .. xs ! (i + 1)}"
 proof -
-  note first_element = first_element[OF h_def xs_def]
-  note last_element = last_element[OF N_pos h_def xs_def]
-  note list_increasing = list_increasing[OF a_lt_b N_pos h_def xs_def]
-  have intervals_cover: "{xs ! 1 .. xs ! (N+1)} \<subseteq> (\<Union>i\<in>{1..N}. {xs ! i .. xs ! (i+1)})"
-  proof
-    fix x :: real
-    assume x_def: "x \<in> {xs ! 1 .. xs ! (N+1)}"
-    then have lower_bound: "x \<ge> xs ! 1"
-      by simp
-    from x_def have upper_bound: "x \<le> xs ! (N+1)"
-      by simp
-
-    obtain j where j_def: "j = (GREATEST j. xs ! j \<le> x \<and> j \<in> {1..N+1})"
-      by blast
-    have nonempty_definition: "{j \<in> {1..N+1}. xs ! j \<le> x} \<noteq> {}"
-      using lower_bound by force
-    then have j_exists: "\<exists>j \<in> {1..N+1}. xs ! j \<le> x"
-      by blast
-    have j_greatest: "xs ! j \<le> x \<and> j \<in> {1..N+1}"
-      unfolding j_def
-    proof (rule GreatestI_ex_nat[of "\<lambda>j. xs ! j \<le> x \<and> j \<in> {1..N+1}" "N+1"])
-      show "\<exists>k. xs ! k \<le> x \<and> k \<in> {1..N+1}"
-        using j_exists by blast
-      show "\<And>y. xs ! y \<le> x \<and> y \<in> {1..N+1} \<Longrightarrow> y \<le> N + 1"
-        by simp
-    qed
-    have j_bounds: "j \<in> {1..N+1}"
-      using j_greatest by blast
-    have xs_j_leq_x: "xs ! j \<le> x"
-      by (metis (no_types, lifting) GreatestI_ex_nat atLeastAtMost_iff j_def j_exists)
-
-    show "x \<in> (\<Union>i \<in> {1..N}. {xs ! i..xs ! (i + 1)})"
-    proof (cases "j = N+1")
-      show "j = N + 1 \<Longrightarrow> x \<in> (\<Union>i \<in> {1..N}. {xs ! i..xs ! (i + 1)})"
-      proof -
-        assume j_eq: "j = N + 1"
-        have x_eq_b: "x = b"
-          using xs_j_leq_x upper_bound j_eq last_element by simp
-        have N_in: "N \<in> {1..N}"
-          using N_pos by simp
-        have le1: "xs ! N \<le> xs ! (N + 1)"
-          using list_increasing N_pos by simp
-        have "x \<in> {xs ! N .. xs ! (N + 1)}"
-          using x_eq_b last_element le1 by simp
-        then show ?thesis
-          using N_in by blast
-      qed
-    next
-      assume j_not_SucN: "j \<noteq> N + 1"
-      then have j_type: "j \<in> {1..N}"
-        by (metis Suc_eq_plus1 atLeastAtMost_iff j_bounds le_Suc_eq)
-      then have Suc_j_type: "j + 1 \<in> {2..N+1}"
-        by (metis Suc_1 Suc_eq_plus1 atLeastAtMost_iff diff_Suc_Suc diff_is_0_eq)
-      have equal_sets: "{j \<in> {1..N+1}. xs ! j \<le> x} = {j \<in> {1..N}. xs ! j \<le> x}"
-      proof
-        show "{j \<in> {1..N}. xs ! j \<le> x} \<subseteq> {j \<in> {1..N + 1}. xs ! j \<le> x}"
-          by auto
-        show "{j \<in> {1..N + 1}. xs ! j \<le> x} \<subseteq> {j \<in> {1..N}. xs ! j \<le> x}"
-          by (safe, metis (no_types, lifting) Greatest_equality Suc_eq_plus1 j_not_SucN
-              atLeastAtMost_iff j_def le_Suc_eq)
-      qed
-
-      have xs_j1_not_le_x: "\<not> (xs ! (j+1) \<le> x)"
-      proof (rule ccontr)
-        assume BWOC: "\<not> \<not> xs ! (j + 1) \<le> x"
-        then have Suc_j_type': "j+1 \<in> {1..N}"
-          using Suc_j_type equal_sets add.commute by auto
-        from j_def show False
-          using equal_sets
-          by (smt (verit, del_insts) BWOC Greatest_le_nat One_nat_def Suc_eq_plus1 Suc_j_type'
-              Suc_n_not_le_n atLeastAtMost_iff mem_Collect_eq)
-      qed
-      then have "x \<in> {xs ! j .. xs ! (j+1)}"
-        by (simp add: xs_j_leq_x)
-      then show ?thesis
-        using j_type by blast
-    qed
+  have hpos: "0 < h" by (rule h_pos[OF a_lt_b N_pos h_def])
+  have els: "xs ! k = a + (real k - 1) * h" if "k \<le> N + 1" for k
+    using xs_els[OF h_def xs_def] that by simp
+  have Nh: "real N * h = b - a" unfolding h_def using N_pos by simp
+  define m where "m = nat \<lfloor>(x - a) / h\<rfloor>"
+  have q0: "0 \<le> (x - a) / h" using x_in_ab hpos by simp
+  have mreal: "real m = of_int \<lfloor>(x - a) / h\<rfloor>" unfolding m_def using q0 by simp
+  have mlo: "real m * h \<le> x - a"
+  proof -
+    have "real m \<le> (x - a) / h" unfolding mreal by (rule of_int_floor_le)
+    then show ?thesis using hpos by (simp add: pos_le_divide_eq)
   qed
-  then show ?thesis
-    using first_element last_element x_in_ab by fastforce
+  have mhi: "x - a < (real m + 1) * h"
+  proof -
+    have "(x - a) / h < real m + 1" unfolding mreal by (rule real_of_int_floor_add_one_gt)
+    then show ?thesis using hpos by (simp add: pos_divide_less_eq)
+  qed
+  define i where "i = min N (m + 1)"
+  have i: "i \<in> {1..N}" unfolding i_def using N_pos by auto
+  have lo: "xs ! i \<le> x"
+  proof -
+    have "real i - 1 \<le> real m" unfolding i_def by simp
+    then have "(real i - 1) * h \<le> real m * h" using hpos by (intro mult_right_mono) auto
+    then have "a + (real i - 1) * h \<le> x" using mlo by linarith
+    then show ?thesis using els[of i] i by simp
+  qed
+  have hi: "x \<le> xs ! (i + 1)"
+  proof (cases "m + 1 \<le> N")
+    case True
+    then have "i = m + 1" unfolding i_def by simp
+    then have "xs ! (i + 1) = a + (real m + 1) * h" using els[of "i + 1"] True by simp
+    then show ?thesis using mhi by linarith
+  next
+    case False
+    then have "i = N" unfolding i_def by simp
+    then have "xs ! (i + 1) = a + real N * h" using els[of "N + 1"] by simp
+    then show ?thesis using x_in_ab unfolding Nh by simp
+  qed
+  show ?thesis using i lo hi by auto
 qed
 
 text \<open>

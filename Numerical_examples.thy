@@ -104,6 +104,17 @@ lemma deriv_example_f': "deriv example_f' = example_f''"
 lemma example_f''_continuous: "continuous_on UNIV example_f''"
   unfolding example_f''_def by (intro continuous_intros)
 
+(* Auxiliary for Example 7.1: a criterion for class C\<^sup>2. *)
+lemma C2_on_open_U_def2:
+  fixes f :: "real \<Rightarrow> real"
+  assumes openU: "open U"
+      and diff_f: "f differentiable_on U"
+      and diff_df: "deriv f differentiable_on U"
+      and cont_d2f: "continuous_on U (deriv (deriv f))"
+  shows "C_k_on 2 f U"
+  by (simp add: C_k_on_def cont_d2f diff_df diff_f differentiable_imp_continuous_on
+      less_2_cases_iff openU)
+
 text \<open>
   Hence \<open>f \<in> C\<^sup>2\<close> on an open set containing \<open>[-5,5]\<close>, which is the hypothesis
   \<open>\<^bold>C\<^sup>n\<^sup>+\<^sup>1[a,b]\<close> of Theorem 4.1 and Corollary 6.1 at \<open>n = 1\<close>.
@@ -119,10 +130,6 @@ proof (rule C2_on_open_U_def2[OF open_UNIV])
   show "continuous_on UNIV (deriv (deriv example_f))"
     unfolding deriv_example_f deriv_example_f' by (rule example_f''_continuous)
 qed
-
-(* Example 7.1: (7.1) is continuous, the hypothesis of Theorems 2.1 and 3.1. *)
-lemma example_f_continuous: "continuous_on S example_f"
-  unfolding example_f_def by (intro continuous_intros) simp
 
 subsection \<open>Example 7.2: an \<open>L\<^sup>1\<close> target with jump discontinuities\<close>
 
@@ -149,10 +156,6 @@ text \<open>
 (* Auxiliary for Example 7.2: the majorant's denominator is positive, hence nonzero. *)
 lemma one_plus_square_pos: "0 < 1 + x\<^sup>2" for x :: real
   by (simp add: add_pos_nonneg)
-
-(* Auxiliary for Example 7.2: the majorant's denominator never vanishes. *)
-lemma one_plus_square_nonzero: "1 + x\<^sup>2 \<noteq> 0" for x :: real
-  using one_plus_square_pos[of x] by linarith
 
 (* Auxiliary for Example 7.2: the linear estimate behind the branch x >= 2 of (7.2). *)
 lemma example_g_cubic_ineq:
@@ -252,57 +255,6 @@ proof -
   qed
 qed
 
-text \<open>
-  The majorant is integrable over the whole line, by the fundamental theorem of calculus for
-  improper interval integrals with antiderivative \<open>16 arctan\<close>, whose limits at \<open>\<plusminus>\<infinity>\<close> are
-  \<open>\<plusminus>8\<pi>\<close>.
-\<close>
-(* Auxiliary for Example 7.2: the Cauchy kernel is Lebesgue integrable on R. *)
-lemma integrable_cauchy_kernel: "integrable lborel (\<lambda>x::real. 16 / (1 + x\<^sup>2))"
-proof -
-  have bot: "((\<lambda>x::real. 16 * arctan x) \<longlongrightarrow> - (16 * (pi / 2))) at_bot"
-  proof -
-    have "((\<lambda>x::real. 16 * arctan x) \<longlongrightarrow> 16 * (- (pi / 2))) at_bot"
-      by (rule tendsto_mult[OF tendsto_const tendsto_arctan_at_bot])
-    then show ?thesis by simp
-  qed
-  have top: "((\<lambda>x::real. 16 * arctan x) \<longlongrightarrow> 16 * (pi / 2)) at_top"
-    by (rule tendsto_mult[OF tendsto_const tendsto_arctan_at_top])
-  have si: "set_integrable lborel (einterval (- \<infinity>) \<infinity>) (\<lambda>x::real. 16 / (1 + x\<^sup>2))"
-  proof (rule interval_integral_FTC_nonneg(1)
-      [where F = "\<lambda>x. 16 * arctan x" and A = "- (16 * (pi / 2))" and B = "16 * (pi / 2)"])
-    show "(- \<infinity>::ereal) < \<infinity>" by simp
-    show "\<And>x. - \<infinity> < ereal x \<Longrightarrow> ereal x < \<infinity> \<Longrightarrow>
-            DERIV (\<lambda>x. 16 * arctan x) x :> 16 / (1 + x\<^sup>2)"
-      by (auto intro!: derivative_eq_intros simp: field_simps)
-    show "\<And>x. - \<infinity> < ereal x \<Longrightarrow> ereal x < \<infinity> \<Longrightarrow> isCont (\<lambda>x::real. 16 / (1 + x\<^sup>2)) x"
-      by (intro continuous_intros) (simp add: one_plus_square_nonzero)
-    show "AE x in lborel. - \<infinity> < ereal x \<longrightarrow> ereal x < \<infinity> \<longrightarrow> 0 \<le> 16 / (1 + x\<^sup>2)"
-      by (intro AE_I2 impI) (simp add: add_pos_nonneg)
-    show "(((\<lambda>x. 16 * arctan x) \<circ> real_of_ereal) \<longlongrightarrow> - (16 * (pi / 2))) (at_right (- \<infinity>))"
-      using bot by (simp add: ereal_tendsto_simps)
-    show "(((\<lambda>x. 16 * arctan x) \<circ> real_of_ereal) \<longlongrightarrow> 16 * (pi / 2)) (at_left \<infinity>)"
-      using top by (simp add: ereal_tendsto_simps)
-  qed
-  have uni: "einterval (- \<infinity>) (\<infinity>::ereal) = (UNIV :: real set)"
-    by (auto simp: einterval_iff)
-  show ?thesis using si unfolding uni set_integrable_def by simp
-qed
-
-(* Example 7.2: (7.2) belongs to L^1(R), as the paper asserts when introducing it. *)
-theorem example_g_L1: "integrable lborel example_g"
-proof (rule Bochner_Integration.integrable_bound[OF integrable_cauchy_kernel])
-  show "example_g \<in> borel_measurable lborel"
-    using example_g_measurable by simp
-  show "AE x in lborel. norm (example_g x) \<le> norm (16 / (1 + x\<^sup>2))"
-  proof (intro AE_I2)
-    fix x :: real
-    have "0 \<le> 16 / (1 + x\<^sup>2)" by (simp add: add_pos_nonneg)
-    then show "norm (example_g x) \<le> norm (16 / (1 + x\<^sup>2))"
-      using example_g_bound[of x] by simp
-  qed
-qed
-
 (* Example 7.2: (7.2) is in L^p of the approximation interval, the hypothesis of Theorem 3.2. *)
 lemma example_g_Lp_integrable:
   assumes p: "1 \<le> p"
@@ -372,15 +324,10 @@ lemma example_h_denom_nonzero:
   shows "(z $ True) ^ 16 / 30 + exp (- 3 * \<bar>z $ False\<bar>) / 50 + 1 / 100 \<noteq> 0"
   using example_h_denom_pos[of z] by linarith
 
-(* Auxiliary for Example 7.3: each coordinate projection is continuous. *)
-lemma continuous_on_vec_component:
-  "continuous_on S (\<lambda>z :: (real, 'n::finite) vec. z $ i)"
-  by (rule linear_continuous_on[OF bounded_linear_vec_nth])
-
 (* Example 7.3: the target is continuous, the hypothesis of Theorems 5.1 and 5.3. *)
 lemma example_h_continuous: "continuous_on S example_h"
   unfolding example_h_def
-  by (intro continuous_intros continuous_on_vec_component)
+  by (intro continuous_intros)
      (use example_h_denom_nonzero in auto)
 
 subsection \<open>The examples as instances of the theorems\<close>
@@ -401,17 +348,6 @@ lemma sigmoid_measurable: "(sigmoid::real \<Rightarrow> real) \<in> borel_measur
 (* Auxiliary for Example 7.1: the C^2 fact in the successor form the theorems match on. *)
 lemma example_f_C_Suc1: "C_k_on (Suc 1) example_f UNIV"
   using example_f_C2 by (simp add: numeral_2_eq_2)
-
-text \<open>
-  Example 7.1, first part (Figs. 4--6): Theorem 2.1 applies to (7.1) on \<open>[-5,5]\<close>.
-\<close>
-(* Example 7.1: Theorem 2.1 instantiated at (7.1) with the logistic activation. *)
-corollary example_71_uniform_approximation:
-  assumes e: "0 < e"
-  shows "\<exists>N w. 0 < N \<and> 0 < w \<and>
-    Sup ((\<lambda>x. \<bar>G_network sigmoid example_f (- 5) 5 N w x - example_f x\<bar>) ` {- 5..5}) < e"
-  by (rule sigmoidal_uniform_approximation_sup
-        [OF sigmoid_is_sigmoidal sigmoid_is_bounded_function _ example_f_continuous e]) simp
 
 text \<open>
   Example 7.1, second part (Fig. 7): Corollary 6.1 applies, so one \<open>N\<close> and the prescribed
@@ -435,7 +371,7 @@ proof -
       (\<forall>j\<in>{1..1}. Sup ((\<lambda>x. \<bar>Gj_network sigmoid example_f (unif_part (- 5) 5 N)
              ((5 - - 5) / real N) N j (logistic_paper_weight (- 5) 5 delta N) x
              - (deriv ^^ j) example_f x\<bar>) ` {- 5..5}) < e)"
-    by (rule logistic_paper_joint_approximation[OF ab example_f_C_Suc1 subset_UNIV _ e d]) simp
+    by (rule logistic_paper_joint_approximation[OF ab example_f_C_Suc1 subset_UNIV e d])
   show ?thesis using key by (simp add: deriv_example_f)
 qed
 

@@ -12,10 +12,7 @@ text \<open>
   ``it is well known that'', and gives no proof; it is nevertheless the load-bearing estimate for
   both Theorem 4.1 and Theorem 4.2, so it has to be supplied here.
 
-  \<^file>\<open>Derivative_Approximation.thy\<close> already has the cases \<open>j=1,2,3,4\<close>
-  (\<open>forward_diff_one_error_bound\<close> and friends), each obtained from its own hand-rolled Taylor
-  expansion, with constants \<open>M/2\<close>, \<open>5M/3\<close>, \<open>11M/2\<close>, \<open>274M/15\<close>.  That route does not scale.  Here
-  we prove the general-\<open>j\<close> statement once, by a route that needs only the mean value theorem:
+  The proof needs only the mean value theorem:
 
   \<^item> \<open>\<Delta>\<^sup>j\<^sub>k f\<close> is the \<open>j\<close>-fold iterate of the one-step difference quotient
     \<open>D\<^sub>h g x = (g(x+h)-g(x))/h\<close> (\<open>Dh\<close> below), by a Pascal-rule induction;
@@ -168,10 +165,6 @@ text \<open>
 \<close>
 definition Ush :: "real \<Rightarrow> real set \<Rightarrow> real set" where
   "Ush h U = U \<inter> {t. t + h \<in> U}"
-
-(* Auxiliary for estimate (4.4) in the proof of Theorem 4.1; not separately numbered. *)
-lemma Ush_subset: "Ush h U \<subseteq> U"
-  unfolding Ush_def by blast
 
 (* Auxiliary for estimate (4.4) in the proof of Theorem 4.1; not separately numbered. *)
 lemma Ush_mem: "t \<in> Ush h U \<Longrightarrow> t \<in> U"

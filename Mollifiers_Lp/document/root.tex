@@ -1,0 +1,43 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath, amssymb}
+\usepackage{isabelle,isabellesym}
+
+% this should be the last package used
+\usepackage{pdfsetup}
+
+% urls in roman style, theory text in math-similar italics
+\urlstyle{rm}
+\isabellestyle{it}
+
+\begin{document}
+
+\title{Mollifiers and $L^p$ Approximation}
+\author{Dustin Bryant, Jim Woodcock, and Simon Foster}
+\maketitle
+
+\begin{abstract}
+We formalize the standard mollifier
+$\rho_k(x)=k^d\,\psi(kx)/\int\psi$, where
+$\psi(x)=\exp\bigl(1/(\lVert x\rVert^2-1)\bigr)$ for $\lVert x\rVert<1$ and
+$\psi(x)=0$ otherwise, on a Euclidean space of any dimension $d$. The
+kernel $\rho_k$ is smooth and nonnegative, has integral one, and vanishes
+outside the ball of radius $1/k$. For a target $f$ on a bounded measurable
+set $S$ with $\int_S|f|^p<\infty$, where $1\le p<\infty$, the mollified
+functions $f_k(u)=\int_S\rho_k(u-y)f(y)\,dy$ are continuous and converge to
+$f$ in $L^p(S)$ and, for the extension of $f$ by zero, in $L^p$ of the
+whole space. On the way we prove H\"older's and Minkowski's inequalities
+for the Bochner integral, the density of continuous functions in $L^p$, the
+fact that convolution with a kernel of integral one does not increase the
+$L^p$ norm, and the existence of Borel representatives of functions that
+are measurable for Lebesgue measure on a set. The $L^p$ error is also given
+as an extended real number, which is infinite exactly when the integrand is
+not measurable or not integrable.
+\end{abstract}
+
+\tableofcontents
+
+% include generated text of all theories
+\input{session}
+
+\end{document}

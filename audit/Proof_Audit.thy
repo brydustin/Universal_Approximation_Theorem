@@ -15,12 +15,16 @@ ML \<open>
   val audit_root = Build.get_theory
     "Sigmoid_Universal_Approximation.Sigmoid_Universal_Approximation";
   val audit_dir = Resources.master_directory audit_root;
+  (* The development consists of the main directory and its subdirectory Mollifiers_Lp,
+     which holds the parent session of the same name. *)
+  val audit_dirs = [audit_dir, Path.append audit_dir (Path.basic "Mollifiers_Lp")];
+  val audit_dir_names = map (Path.implode o Path.expand) audit_dirs;
   fun audit_directory thy = Path.implode (Path.expand (Resources.master_directory thy));
   val audit_names = audit_thy :: Context.ancestors_of audit_thy
-    |> filter (fn thy => audit_directory thy = audit_directory audit_root)
+    |> filter (fn thy => member (op =) audit_dir_names (audit_directory thy))
     |> map Context.theory_base_name;
-  val audit_files = File.read_dir audit_dir
-    |> filter (String.isSuffix ".thy")
+  val audit_files = audit_dirs
+    |> maps (fn dir => File.read_dir dir |> filter (String.isSuffix ".thy"))
     |> map (fn name => String.substring (name, 0, size name - 4));
   val audit_missing = subtract (op =) audit_names audit_files;
   val _ = if null audit_missing then
@@ -28,7 +32,8 @@ ML \<open>
     else error ("AUDIT: local theory files outside the import closure: " ^ commas audit_missing);
   fun audit_is_project name = exists (fn theory_name =>
     String.isPrefix (theory_name ^ ".") name orelse
-    String.isPrefix ("Sigmoid_Universal_Approximation." ^ theory_name ^ ".") name) audit_names;
+    String.isPrefix ("Sigmoid_Universal_Approximation." ^ theory_name ^ ".") name orelse
+    String.isPrefix ("Mollifiers_Lp." ^ theory_name ^ ".") name) audit_names;
   val audit_project_facts = filter (fn (((name, _), _), _) => audit_is_project name) audit_facts;
   val _ = if null audit_project_facts then error "AUDIT: no project facts selected" else ();
   val audit_oracles = Thm_Deps.all_oracles (map #2 audit_project_facts);

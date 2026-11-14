@@ -10,22 +10,21 @@ chapter AFP
    Every theory must be included in at least one of the sessions.
 *)
 
-(* Base session HOL-Complex_Analysis: since Isabelle2026, HOL-Analysis provides the
-   higher-differentiability development (C_k_on, Ck_on, real_analytic_on) and
-   HOL-Complex_Analysis the complexification criterion used for analyticity.
-   Smooth_Manifolds supplies the bump function that seeds the mollifier. The AFP entry
-   "Lp" is not used: its scaleR instantiation for function types clashes with
-   Smooth_Manifolds', so Lp_Inequalities.thy works from the Bochner integral. *)
-session "Sigmoid_Universal_Approximation" = "HOL-Complex_Analysis" +
+(* Parent session Mollifiers_Lp (subdirectory Mollifiers_Lp, found through ROOTS): the L^p
+   inequalities, density of continuous functions in L^p, and the mollifier, which use only
+   HOL-Analysis and the bump function of Smooth_Manifolds.  HOL-Complex_Analysis supplies the
+   complexification criterion used for analyticity; HOL-Analysis provides the
+   higher-differentiability development (C_k_on, real_analytic_on). *)
+session "Sigmoid_Universal_Approximation" = "Mollifiers_Lp" +
 
 (* Timeout (in sec) in case of non-termination problems *)
   options [timeout = 600, document = pdf, document_output = "output", quick_and_dirty = false]
 
 (* real_asymp, used for the sigmoid derivative limits. *)
   sessions
+    "HOL-Complex_Analysis"
     "HOL-Real_Asymp"
     "HOL-Combinatorics"
-    Smooth_Manifolds
 
 
 (* To suppress document generation of some theories: *)

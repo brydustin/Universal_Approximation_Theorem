@@ -63,26 +63,6 @@ lemma translation_target_measurable:
   shows "(\<lambda>x. f (v+x)) \<in> borel_measurable (lebesgue_on S)"
   by (rule measurable_compose[OF translation_on_measurable fm])
 
-(* Auxiliary for Theorems 5.3-5.4: integrability is preserved under the domain translation. *)
-lemma translation_integrable:
-  fixes v :: "'a::euclidean_space" and f :: "'a \<Rightarrow> real"
-  assumes S: "S \<in> sets lebesgue"
-    and fm: "f \<in> borel_measurable (lebesgue_on ((+) v ` S))"
-  shows "integrable (lebesgue_on ((+) v ` S)) f \<longleftrightarrow>
-    integrable (lebesgue_on S) (\<lambda>x. f (v+x))"
-  using integrable_distr_eq[OF translation_on_measurable fm]
-  by (simp only: translation_distr[OF S])
-
-(* Auxiliary for Theorem 5.4, integral coefficients: change of variables on the original completed-Lebesgue target. *)
-lemma translation_integral:
-  fixes v :: "'a::euclidean_space" and f :: "'a \<Rightarrow> real"
-  assumes S: "S \<in> sets lebesgue"
-    and fm: "f \<in> borel_measurable (lebesgue_on ((+) v ` S))"
-  shows "(\<integral>x. f x \<partial>(lebesgue_on ((+) v ` S))) =
-    (\<integral>x. f (v+x) \<partial>(lebesgue_on S))"
-  using integral_distr[OF translation_on_measurable fm]
-  by (simp only: translation_distr[OF S])
-
 (* Auxiliary for Theorems 5.3-5.4: equality of the actual extended-real Lp errors, not just real-valued integrals. *)
 lemma translation_Lp_enorm:
   fixes v :: "'a::euclidean_space" and f :: "'a \<Rightarrow> real"
@@ -173,32 +153,6 @@ proof -
   show ?thesis by (intro exI[where x=N] exI[where x=w]) (use N w bd eq in simp)
 qed
 
-(* Theorem 5.4, unnumbered convolution construction: translating the domain commutes with the exact mollifier. *)
-lemma mollified_target_translation:
-  fixes v :: "'a::euclidean_space"
-  assumes S: "S \<in> sets lebesgue"
-    and fm: "f \<in> borel_measurable (lebesgue_on ((+) v ` S))"
-  shows "mollified_target ((+) v ` S) f k (v+x) =
-    mollified_target S (\<lambda>y. f (v+y)) k x"
-proof -
-  have km: "(\<lambda>y. mollifier k (v+x-y)) \<in> borel_measurable (lebesgue_on ((+) v ` S))"
-    by (rule borel_measurable_lebesgue_onI) measurable
-  have im: "(\<lambda>y. mollifier k (v+x-y)*f y) \<in> borel_measurable (lebesgue_on ((+) v ` S))"
-    using km fm by measurable
-  show ?thesis unfolding mollified_target_def
-    using translation_integral[OF S im] by simp
-qed
-
-(* Theorem 5.4, coefficient construction: exact integral differences at translated sample points. *)
-lemma mollifier_coefficient_translation:
-  fixes v :: "'a::euclidean_space"
-  assumes S: "S \<in> sets lebesgue"
-    and fm: "f \<in> borel_measurable (lebesgue_on ((+) v ` S))"
-  shows "mollifier_coefficient ((+) v ` S) f k (v+x) (v+y) =
-    mollifier_coefficient S (\<lambda>z. f (v+z)) k x y"
-  unfolding mollifier_coefficient_def mollified_target_def[symmetric]
-  by (simp only: mollified_target_translation[OF S fm])
-
 (* Theorem 5.4, constructive proof using (5.1): integral coefficients on the original translated domain.
    Endpoint samples and midpoint/exterior radial centers are all translated by v. *)
 definition translated_mollifier_network where
@@ -249,28 +203,6 @@ proof -
     by (rule borel_measurable_lebesgue_onI[OF translated_multivariate_network_measurable[OF sm]])
   show ?thesis unfolding translated_mollifier_network_eq
     by (rule mollified_network_approximation[OF p Tb Tm fm fpi e approx Am])
-qed
-
-
-(* Theorem 5.4, construction: translating the explicit coefficient network agrees with normalization of the original target. *)
-lemma translated_mollifier_network_translation:
-  fixes f :: "(real,'n::finite) vec \<Rightarrow> real" and v :: "(real,'n) vec"
-  assumes fm: "f \<in> borel_measurable (lebesgue_on {z. \<forall>r. z$r \<in> {v$r+a..v$r+b}})"
-  shows "translated_mollifier_network act f v r0 a b k N w z =
-    multivariate_mollifier_network act (\<lambda>y. f (v+y)) r0 a b k N w (z-v)"
-proof -
-  let ?Q = "{z::(real,'n) vec. \<forall>r. z$r \<in> {a..b}}"
-  have Q: "?Q = cbox (\<chi> r. a) (\<chi> r. b)" by (auto simp: mem_box_cart)
-  have Qm: "?Q \<in> sets lebesgue" unfolding Q by simp
-  have fm': "f \<in> borel_measurable (lebesgue_on ((+) v ` ?Q))"
-    using fm by (simp only: translated_box)
-  have eq: "(\<lambda>x. mollified_target {z. \<forall>r. z$r \<in> {v$r+a..v$r+b}} f k (v+x)) =
-      mollified_target ?Q (\<lambda>y. f (v+y)) k"
-    by (rule ext) (use mollified_target_translation[OF Qm fm'] in
-        \<open>simp only: translated_box\<close>)
-  show ?thesis unfolding translated_mollifier_network_eq
-      translated_multivariate_network_def multivariate_mollifier_network_eq
-    by (simp only: eq)
 qed
 
 (* Auxiliary domain identity for Theorems 5.1 and 5.3-5.4: the paper's literal square [a,b] x [c,d].

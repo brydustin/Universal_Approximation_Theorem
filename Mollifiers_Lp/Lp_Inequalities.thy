@@ -5,25 +5,15 @@ theory Lp_Inequalities
 begin
 
 text \<open>
-  This theory is deliberately independent of \<open>Smooth_Manifolds\<close>/\<open>Bump_Function\<close> and of any
-  other theory in this project, importing only \<open>HOL-Analysis.Analysis\<close> -- it exists to supply
-  Hölder's and Minkowski's inequalities for the elementary Bochner-integral \<open>L\<^sup>p\<close> seminorm used
-  throughout this project (\<open>Lp_norm\<close> in \<open>Lp_Approximation.thy\<close>, \<open>multivariate_Lp_norm\<close> in
-  \<open>Multivariate_Approximation.thy\<close>), neither of which is available from HOL-Analysis or any
-  AFP entry already used here (the AFP \<open>Lp\<close> entry has both, but hard-clashes with
-  \<open>Smooth_Manifolds\<close> on a \<open>scaleR\<close> instantiation for function types -- see the project's own
-  \<open>afp-lp-smooth-manifolds-scaler-clash\<close> note). The proofs below follow the standard textbook
-  route (Young's inequality \<open>\<rightarrow>\<close> Hölder \<open>\<rightarrow>\<close> Minkowski), reusing \<open>Youngs_inequality\<close> from
-  \<open>HOL-Analysis.Convex\<close>, which is already proved there via concavity of \<open>ln\<close>.
+  The \<open>L\<^sup>p\<close> seminorm \<open>(\<integral>\<bar>g\<bar>\<^sup>p)\<^sup>1\<^sup>/\<^sup>p\<close> for the Bochner integral, with H\"older's and Minkowski's
+  inequalities, an extended-real \<open>L\<^sup>p\<close> norm, and the affine invariance of the integral over
+  Lebesgue measure.  The theory imports only \<open>HOL-Analysis\<close>.  The AFP entry \<open>Lp\<close> contains
+  both inequalities, but it cannot be loaded together with \<open>Smooth_Manifolds\<close>, on which the
+  mollifier depends, because both instantiate \<open>scaleR\<close> for function types.  The proofs follow
+  the usual route from Young's inequality, which \<open>HOL-Analysis\<close> provides.
 \<close>
 
-text \<open>
-  A Borel-measurable function is measurable for \<open>lebesgue_on S\<close>, for any \<open>S\<close>.  This is the
-  single general form used throughout the project, at \<^typ>\<open>real\<close> and at
-  \<open>(real,'n) vec\<close> alike; it is stated here, in the lowest layer, because
-  \<^file>\<open>Lp_Approximation.thy\<close> needs it and does not import the mollifier development.
-\<close>
-(* Auxiliary integration inequality for Theorems 3.2 and 5.4; not separately numbered. *)
+(* A Borel function is measurable for Lebesgue measure on any set. *)
 lemma borel_measurable_lebesgue_onI:
   fixes h :: "'a::euclidean_space \<Rightarrow> real" and S :: "'a set"
   assumes h_meas: "h \<in> borel_measurable borel"
@@ -37,16 +27,17 @@ proof -
     using measurable_restrict_space1[OF h_lebesgue] .
 qed
 
+(* The L^p seminorm for the Bochner integral. *)
 definition Lp_seminorm :: "real \<Rightarrow> 'a measure \<Rightarrow> ('a \<Rightarrow> real) \<Rightarrow> real" where
   "Lp_seminorm p M g = (\<integral>x. \<bar>g x\<bar> powr p \<partial>M) powr (1 / p)"
 
-(* Auxiliary integration inequality for Theorems 3.2 and 5.4; not separately numbered. *)
+(* The seminorm is nonnegative. *)
 lemma Lp_seminorm_nonneg: "Lp_seminorm p M g \<ge> 0"
   unfolding Lp_seminorm_def by simp
 
 subsection \<open>Hölder's inequality\<close>
 
-(* Auxiliary integration inequality for Theorems 3.2 and 5.4; not separately numbered. *)
+(* Hoelder: the product of an L^p and an L^q function is integrable. *)
 lemma Lp_Holder_integrable:
   fixes M :: "'a measure" and f g :: "'a \<Rightarrow> real" and p q :: real
   assumes p_gt1: "p > 1" and q_gt1: "q > 1" and pq_conj: "1 / p + 1 / q = 1"
@@ -86,7 +77,7 @@ proof -
   qed
 qed
 
-(* Auxiliary integration inequality for Theorems 3.2 and 5.4; not separately numbered. *)
+(* Hoelder's inequality. *)
 theorem Lp_Holder_inequality:
   fixes M :: "'a measure" and f g :: "'a \<Rightarrow> real" and p q :: real
   assumes p_gt1: "p > 1" and q_gt1: "q > 1" and pq_conj: "1 / p + 1 / q = 1"
@@ -229,7 +220,7 @@ qed
 
 subsection \<open>Minkowski's inequality\<close>
 
-(* Auxiliary integration inequality for Theorems 3.2 and 5.4; not separately numbered. *)
+(* Auxiliary for Minkowski: |a + b|^p <= 2^(p-1) (|a|^p + |b|^p). *)
 lemma sum_powr_le_two_powr:
   fixes a b p :: real
   assumes p_ge1: "p \<ge> 1" and a_nonneg: "a \<ge> 0" and b_nonneg: "b \<ge> 0"
@@ -318,7 +309,7 @@ proof -
   qed
 qed
 
-(* Auxiliary integration inequality for Theorems 3.2 and 5.4; not separately numbered. *)
+(* Minkowski: the sum of two L^p functions is in L^p. *)
 theorem Lp_Minkowski_integrable:
   fixes M :: "'a measure" and f g :: "'a \<Rightarrow> real" and p :: real
   assumes p_ge1: "p \<ge> 1"
@@ -357,7 +348,7 @@ proof -
   qed
 qed
 
-(* Auxiliary integration inequality for Theorems 3.2 and 5.4; not separately numbered. *)
+(* Minkowski's inequality. *)
 theorem Lp_Minkowski_inequality:
   fixes M :: "'a measure" and f g :: "'a \<Rightarrow> real" and p :: real
   assumes p_ge1: "p \<ge> 1"
@@ -585,7 +576,7 @@ qed
 section \<open>The extended-real \<open>L\<^sup>p\<close> norm\<close>
 
 text \<open>
-  \<^const>\<open>Lp_seminorm\<close> above, and \<^term>\<open>Lp_norm\<close> in \<open>Lp_Approximation.thy\<close>, are
+  \<^const>\<open>Lp_seminorm\<close> above is
   \<^typ>\<open>real\<close>-valued, so a divergent integral has no value to take and must be excluded by
   an integrability guard.  The textbook object is instead \<open>[0,\<infinity>]\<close>-valued: for measurable
   \<open>g\<close> the quantity \<open>(\<integral>\<bar>g\<bar>\<^sup>p)\<^sup>1\<^sup>/\<^sup>p\<close> always has a value, namely \<open>\<infinity>\<close> when the integral
@@ -595,7 +586,7 @@ text \<open>
   \<^bold>\<open>not\<close> the need to exclude \<^emph>\<open>non-measurability\<close>: \<^const>\<open>nn_integral\<close> is total, but on a
   non-measurable argument it returns the lower integral, which may be finite and small, so
   a bound \<open>\<dots> < \<epsilon>\<close> could again hold for the wrong reason.  The guard therefore remains --
-  but it weakens from integrability to measurability, which is the honest hypothesis.
+  but it weakens from integrability to measurability.
 \<close>
 
 subsection \<open>A real power on \<^typ>\<open>ennreal\<close>\<close>
@@ -606,14 +597,11 @@ text \<open>
   (\<open>r = 1/p\<close> with \<open>p \<ge> 1\<close>), and \<open>\<infinity>\<close> is sent to \<open>\<infinity>\<close> accordingly.
 \<close>
 
+(* Powers of extended nonnegative reals, with top to every power equal to top. *)
 definition ennreal_powr :: "ennreal \<Rightarrow> real \<Rightarrow> ennreal" where
   "ennreal_powr x r = (if x = top then top else ennreal (enn2real x powr r))"
 
-(* Auxiliary integration inequality for Theorems 3.2 and 5.4; not separately numbered. *)
-lemma ennreal_powr_top [simp]: "ennreal_powr top r = top"
-  unfolding ennreal_powr_def by simp
-
-(* Auxiliary integration inequality for Theorems 3.2 and 5.4; not separately numbered. *)
+(* The power of a finite value is the real power. *)
 lemma ennreal_powr_of_ennreal [simp]:
   assumes x_nonneg: "0 \<le> x"
   shows "ennreal_powr (ennreal x) r = ennreal (x powr r)"
@@ -621,19 +609,20 @@ lemma ennreal_powr_of_ennreal [simp]:
 
 subsection \<open>The norm itself\<close>
 
+(* The extended-real L^p norm; infinite when |g|^p is not measurable. *)
 definition Lp_enorm :: "real \<Rightarrow> 'a measure \<Rightarrow> ('a \<Rightarrow> real) \<Rightarrow> ennreal" where
   "Lp_enorm p M g =
      (if (\<lambda>x. \<bar>g x\<bar> powr p) \<in> borel_measurable M
       then ennreal_powr (\<integral>\<^sup>+x. ennreal (\<bar>g x\<bar> powr p) \<partial>M) (1 / p)
       else top)"
 
-(* Auxiliary integration inequality for Theorems 3.2 and 5.4; not separately numbered. *)
+(* The extended norm of a function with measurable |g|^p. *)
 lemma Lp_enorm_measurable_eq:
   assumes meas: "(\<lambda>x. \<bar>g x\<bar> powr p) \<in> borel_measurable M"
   shows "Lp_enorm p M g = ennreal_powr (\<integral>\<^sup>+x. ennreal (\<bar>g x\<bar> powr p) \<partial>M) (1 / p)"
   using meas unfolding Lp_enorm_def by simp
 
-(* Auxiliary for Theorems 3.1-3.2 and 5.3-5.4: finite error requires a defined integral. *)
+(* A finite extended norm implies integrability of |g|^p. *)
 lemma Lp_enorm_finite_integrable:
   assumes finite: "Lp_enorm p M g < top"
   shows "integrable M (\<lambda>x. \<bar>g x\<bar> powr p)"
@@ -646,46 +635,6 @@ proof -
   show ?thesis using meas nn by (simp add: integrable_iff_bounded)
 qed
 
-text \<open>The divergent case really is \<open>\<infinity>\<close>, not a junk finite value.\<close>
-
-(* Auxiliary integration inequality for Theorems 3.2 and 5.4; not separately numbered. *)
-lemma Lp_enorm_eq_top:
-  assumes meas: "(\<lambda>x. \<bar>g x\<bar> powr p) \<in> borel_measurable M"
-  assumes div: "\<not> integrable M (\<lambda>x. \<bar>g x\<bar> powr p)"
-  shows "Lp_enorm p M g = top"
-proof -
-  have "\<not> (\<integral>\<^sup>+x. ennreal (\<bar>g x\<bar> powr p) \<partial>M) < top"
-    using div meas by (simp add: integrable_iff_bounded)
-  then have "(\<integral>\<^sup>+x. ennreal (\<bar>g x\<bar> powr p) \<partial>M) = top"
-    using top.not_eq_extremum by blast
-  then show ?thesis
-    using Lp_enorm_measurable_eq[OF meas] by simp
-qed
-
-text \<open>Finiteness is exactly integrability -- the characterisation a \<open>real\<close>-valued norm
-  cannot express.\<close>
-
-(* Auxiliary integration inequality for Theorems 3.2 and 5.4; not separately numbered. *)
-lemma Lp_enorm_less_top_iff:
-  assumes meas: "(\<lambda>x. \<bar>g x\<bar> powr p) \<in> borel_measurable M"
-  shows "Lp_enorm p M g < top \<longleftrightarrow> integrable M (\<lambda>x. \<bar>g x\<bar> powr p)"
-proof
-  assume lt: "Lp_enorm p M g < top"
-  show "integrable M (\<lambda>x. \<bar>g x\<bar> powr p)"
-  proof (rule ccontr)
-    assume "\<not> integrable M (\<lambda>x. \<bar>g x\<bar> powr p)"
-    from Lp_enorm_eq_top[OF meas this] lt show False by simp
-  qed
-next
-  assume int: "integrable M (\<lambda>x. \<bar>g x\<bar> powr p)"
-  have "(\<integral>\<^sup>+x. ennreal (\<bar>g x\<bar> powr p) \<partial>M) < top"
-    using int by (simp add: integrable_iff_bounded)
-  then have "(\<integral>\<^sup>+x. ennreal (\<bar>g x\<bar> powr p) \<partial>M) \<noteq> top" by simp
-  then show "Lp_enorm p M g < top"
-    using Lp_enorm_measurable_eq[OF meas]
-    by (simp add: ennreal_powr_def top.not_eq_extremum)
-qed
-
 subsection \<open>Agreement with the real-valued seminorm\<close>
 
 text \<open>
@@ -694,7 +643,7 @@ text \<open>
   be reused for \<^const>\<open>Lp_enorm\<close> without being restated.
 \<close>
 
-(* Auxiliary integration inequality for Theorems 3.2 and 5.4; not separately numbered. *)
+(* For integrable |g|^p the extended norm is the seminorm. *)
 lemma Lp_enorm_eq_seminorm:
   assumes int: "integrable M (\<lambda>x. \<bar>g x\<bar> powr p)"
   shows "Lp_enorm p M g = ennreal (Lp_seminorm p M g)"
@@ -715,12 +664,12 @@ qed
 subsection \<open>Measurability of \<open>\<bar>h\<bar> powr p\<close>\<close>
 
 text \<open>
-  Every \<open>L\<^sup>p\<close> statement in the project is phrased through the integrand \<open>\<bar>h x\<bar> powr p\<close>, so its
-  measurability is needed in essentially every measure-theoretic step.  \<open>powr\<close> is continuous
+  The \<open>L\<^sup>p\<close> statements are phrased through the integrand \<open>\<bar>h x\<bar> powr p\<close>, so its
+  measurability is needed in most measure-theoretic steps.  \<open>powr\<close> is continuous
   away from a zero base, which the hypothesis \<open>0 < p\<close> rules out as a discontinuity.
 \<close>
 
-(* Auxiliary integration inequality for Theorems 3.2 and 5.4; not separately numbered. *)
+(* Measurability of |h|^p. *)
 lemma abs_powr_measurable:
   fixes p :: real and h :: "'a::euclidean_space \<Rightarrow> real"
   assumes p_pos: "0 < p"
@@ -745,12 +694,12 @@ text \<open>
   HOL-Analysis states affine invariance of Lebesgue measure only as the measure-space identity
   \<open>lborel_affine\<close>.  The three Bochner-integral consequences below -- pure scaling, pure
   translation, and reflection-plus-translation -- are what the mollifier construction of
-  \<^file>\<open>Mollifiers.thy\<close> actually uses, to move between \<open>\<integral>\<rho>\<^sub>k(x)\<close>, \<open>\<integral>\<rho>\<^sub>k(c+x)\<close> and
+  \<^file>\<open>Mollifiers.thy\<close> uses, to move between \<open>\<integral>\<rho>\<^sub>k(x)\<close>, \<open>\<integral>\<rho>\<^sub>k(c+x)\<close> and
   \<open>\<integral>\<rho>\<^sub>k(t-x)\<close>.  They are dimension-generic and involve nothing but the measure, so they
   belong here rather than beside the construction that consumes them.
 \<close>
 
-(* Auxiliary for the mollifier construction of (3.3)-(3.4); not separately numbered. *)
+(* The Lebesgue integral under scaling. *)
 lemma lborel_integral_scaleR_euclidean:
   fixes f :: "'a::euclidean_space \<Rightarrow> 'b::{banach, second_countable_topology}" and c :: real
   assumes c_neq: "c \<noteq> 0" and f: "integrable lborel f"
@@ -758,7 +707,7 @@ lemma lborel_integral_scaleR_euclidean:
   using c_neq f f[THEN borel_measurable_integrable]
   by (subst lborel_affine[of c 0, OF c_neq]) (simp add: integral_density integral_distr)
 
-(* Auxiliary for the mollifier construction of (3.3)-(3.4); not separately numbered. *)
+(* The Lebesgue integral under translation. *)
 lemma lborel_integral_translation:
   fixes f :: "'a::euclidean_space \<Rightarrow> 'b::{banach, second_countable_topology}" and c :: 'a
   assumes f_meas: "f \<in> borel_measurable borel"
@@ -775,7 +724,7 @@ proof -
   finally show ?thesis .
 qed
 
-(* Auxiliary for the mollifier construction of (3.3)-(3.4); not separately numbered. *)
+(* The Lebesgue integral under reflection and translation. *)
 lemma lborel_integral_reflect_translate:
   fixes f :: "'a::euclidean_space \<Rightarrow> 'b::{banach, second_countable_topology}" and t :: 'a
   assumes f_meas: "f \<in> borel_measurable borel"

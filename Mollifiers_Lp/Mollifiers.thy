@@ -1,36 +1,28 @@
-section \<open>The mollifier of equation (3.3) and its approximate identity\<close>
+section \<open>Mollifiers and their convergence in \<open>L\<^sup>p\<close>\<close>
 
 theory Mollifiers
   imports Lp_Density Lp_Restriction "Smooth_Manifolds.Bump_Function"
 begin
 
 text \<open>
-  Costarelli and Spigler prove Theorems 3.2 and 5.4 by mollifying the target: the smooth
-  comparison function is \<open>convolution (mollifier k) (zero_extension S f)\<close>, the convolution of \<open>f\<close> extended by zero outside its
-  domain (equations (3.1)/(5.4)) with the normalized scaled bump of equation (3.3).  This
-  theory builds exactly that object and proves the properties the paper uses.
+  The mollifier \<open>\<rho>\<^sub>k(x) = k\<^sup>d \<psi>(k x) / \<integral>\<psi>\<close> on a Euclidean space of dimension \<open>d\<close>, with the profile
+  \<open>\<psi>(x) = exp (1/(\<parallel>x\<parallel>\<^sup>2 - 1))\<close> inside the unit ball and \<open>\<psi>(x) = 0\<close> outside it.  The profile is
+  obtained from \<open>Bump_Function.f\<close> of the AFP entry \<open>Smooth_Manifolds\<close>.  This is the kernel of
+  equations (3.3) and (3.4) of Costarelli and Spigler (Anal. Theory Appl. 29(2), 2013), and the
+  equation numbers in the comments below refer to that article.
 
-  Everything is stated over \<open>'a::euclidean_space\<close>, so the same construction serves the
-  one-dimensional Theorem 3.2 at \<^typ>\<open>real\<close> and the multivariate Theorem 5.4 at
-  \<open>(real,'n) vec\<close>; the radial extension described after Theorem 5.4 is the same formula read
-  at the larger type.  The seed is AFP \<open>Smooth_Manifolds\<close>'s \<open>Bump_Function.f\<close>, from which
-  \<open>mollifier_bump\<close> is the paper's \<open>exp(1/(inner x x-1))\<close> profile and \<open>mollifier\<close>
-  the normalized family with support shrinking as \<open>k \<rightarrow> \<infinity>\<close>.
-
-  The results proved here are: normalization \<open>\<integral>\<rho>\<^sub>k = 1\<close>, the \<open>L\<^sup>p\<close> contraction
-  \<open>\<bar>\<bar>\<rho>\<^sub>k*g\<bar>\<bar>\<^sub>p \<le> \<bar>\<bar>g\<bar>\<bar>\<^sub>p\<close>, and approximate-identity convergence
-  \<open>\<rho>\<^sub>k*g \<rightarrow> g\<close> in \<open>L\<^sup>p\<close> -- first for continuous compactly supported \<open>g\<close>, then for an
-  arbitrary \<open>L\<^sup>p\<close> target, locally and on the whole space.  \<open>mollified_target\<close> is the
-  paper's smoothed target itself, and \<open>mollified_target_Lp\<close> collects the three facts the
-  approximation theorems consume: it is continuous everywhere, the error \<open>\<bar>\<rho>\<^sub>k*f - f\<bar>\<^sup>p\<close>
-  is integrable, and its \<open>L\<^sup>p\<close> seminorm tends to \<open>0\<close>.
-
-  Density of continuous functions (\<^file>\<open>Lp_Density.thy\<close>) is used once, inside
-  \<open>compact_continuous_dense\<close>, to produce compactly supported continuous comparison functions;
-  it is not an alternative to this construction but an ingredient of it.
+  The results are the normalization \<open>\<integral>\<rho>\<^sub>k = 1\<close>, smoothness, the support in the ball of radius
+  \<open>1/k\<close>, the \<open>L\<^sup>p\<close> contraction \<open>\<parallel>\<rho>\<^sub>k * g\<parallel>\<^sub>p \<le> \<parallel>g\<parallel>\<^sub>p\<close>, and the convergence \<open>\<rho>\<^sub>k * g \<rightarrow> g\<close> in \<open>L\<^sup>p\<close>,
+  first for continuous \<open>g\<close> with compact support and then for every \<open>L\<^sup>p\<close> function.  For a
+  function \<open>f\<close> on a bounded measurable set \<open>S\<close>, \<open>mollified_target S f k\<close> is the convolution of
+  \<open>\<rho>\<^sub>k\<close> with the extension of \<open>f\<close> by zero.  It is continuous, and it converges to \<open>f\<close> in
+  \<open>L\<^sup>p(S)\<close> (\<open>mollified_target_Lp\<close>) and to the zero extension in \<open>L\<^sup>p\<close> of the whole space
+  (\<open>mollified_target_global_Lp\<close>).  The density of continuous functions in \<open>L\<^sup>p\<close>
+  (\<^file>\<open>Lp_Density.thy\<close>) is used once, to obtain continuous comparison functions with compact
+  support.
 \<close>
 
-(* Equation (3.3); radial extension described after Theorem 5.4. *)
+(* Equation (3.3): the profile, in any dimension. *)
 definition mollifier_bump :: "'a::euclidean_space \<Rightarrow> real" where
   "mollifier_bump x = Bump_Function.f (1 - inner x x)"
 
@@ -46,19 +38,19 @@ proof -
     using lt by (simp add: divide_simps)
 qed
 
-(* Auxiliary for (3.3)-(3.4) and Theorem 5.4: smoothness of the exact paper bump. *)
+(* Auxiliary for (3.3)-(3.4): smoothness of the profile. *)
 lemma mollifier_bump_smooth:
   "k-smooth_on UNIV (mollifier_bump :: 'a::euclidean_space \<Rightarrow> real)"
   unfolding mollifier_bump_def
   by (intro Bump_Function.f_compose_smooth_on smooth_on_minus smooth_on_const
       smooth_on_inner smooth_on_id) auto
 
-(* Auxiliary for (3.3)-(3.4): continuity of the exact paper bump. *)
+(* Auxiliary for (3.3)-(3.4): continuity of the profile. *)
 lemma mollifier_bump_continuous:
   "continuous_on UNIV (mollifier_bump :: 'a::euclidean_space \<Rightarrow> real)"
   by (rule smooth_on_imp_continuous_on[OF mollifier_bump_smooth[of 0]])
 
-(* Auxiliary for (3.3)-(3.4): measurability of the exact paper bump. *)
+(* Auxiliary for (3.3)-(3.4): measurability of the profile. *)
 lemma mollifier_bump_measurable [measurable]:
   "(mollifier_bump :: 'a::euclidean_space \<Rightarrow> real) \<in> borel_measurable borel"
   by (rule borel_measurable_continuous_onI[OF mollifier_bump_continuous])
@@ -103,7 +95,7 @@ proof -
         dest!: not_le_imp_less[THEN less_imp_le, THEN mollifier_bump_zero])
 qed
 
-(* Normalizing constant following Equation (3.4), also in the paragraph after Theorem 5.4. *)
+(* The normalizing constant of equation (3.4). *)
 definition mollifier_bump_mass :: "'a::euclidean_space itself \<Rightarrow> real" where
   "mollifier_bump_mass T = (\<integral>(x::'a). mollifier_bump x \<partial>lborel)"
 
@@ -133,12 +125,12 @@ proof -
   show ?thesis using nonneg nz by linarith
 qed
 
-(* Equation (3.4); k^dimension scaling is the extension after Theorem 5.4. *)
+(* Equation (3.4): the kernel, with the factor k^d in dimension d. *)
 definition mollifier :: "nat \<Rightarrow> 'a::euclidean_space \<Rightarrow> real" where
   "mollifier k x =
     real k ^ DIM('a) * mollifier_bump (real k *\<^sub>R x) / mollifier_bump_mass TYPE('a)"
 
-(* Equation (3.2) and the unnumbered convolution in the proof of Theorem 5.4. *)
+(* Equation (3.2): convolution. *)
 definition convolution ::
   "('a::euclidean_space \<Rightarrow> real) \<Rightarrow> ('a \<Rightarrow> real) \<Rightarrow> 'a \<Rightarrow> real" where
   "convolution rho f x = (\<integral>y. rho (x-y) * f y \<partial>lborel)"
@@ -174,7 +166,7 @@ lemma mollifier_nonneg:
   unfolding mollifier_def
   by (intro divide_nonneg_pos mult_nonneg_nonneg mollifier_bump_nonneg mollifier_bump_mass_pos) simp
 
-(* Auxiliary for (3.4): the paper's exact support radius 1/k. *)
+(* Auxiliary for (3.4): the support radius 1/k. *)
 lemma mollifier_support:
   fixes x :: "'a::euclidean_space"
   assumes k: "0 < k" and x: "1 / real k \<le> norm x"
@@ -246,7 +238,7 @@ proof -
   show ?thesis using eq unfolding scaling[symmetric] by (simp add: massnz)
 qed
 
-(* Auxiliary for Theorems 3.2 and 5.4: bounded kernels can convolve arbitrary L1 targets. *)
+(* Auxiliary: bounded kernels can convolve arbitrary L1 targets. *)
 lemma bounded_kernel_integrable:
   fixes rho f :: "'a::euclidean_space \<Rightarrow> real"
   assumes rm: "rho \<in> borel_measurable borel"
@@ -262,7 +254,7 @@ proof -
         use rb C in \<open>auto simp: abs_mult intro: mult_right_mono\<close>)
 qed
 
-(* Auxiliary for (3.2) and Theorem 5.4: continuity after mollification, no bounded-target premise. *)
+(* Auxiliary for (3.2): continuity after mollification, for unbounded targets. *)
 lemma bounded_kernel_convolution_continuous:
   fixes rho f :: "'a::euclidean_space \<Rightarrow> real"
   assumes rc: "continuous_on UNIV rho" and rb: "\<And>x. \<bar>rho x\<bar> \<le> C"
@@ -286,7 +278,7 @@ proof (rule continuous_on_sequentiallyI)
         use rm fm in measurable)
 qed
 
-(* Auxiliary for Theorems 3.2 and 5.4: Jensen's power estimate for a normalized finite measure. *)
+(* Auxiliary: Jensen's power estimate for a normalized finite measure. *)
 lemma normalized_integral_power_bound:
   fixes M :: "'a measure" and f :: "'a \<Rightarrow> real" and p :: real
   assumes fin: "finite_measure M" and mass: "measure M (space M) = 1"
@@ -318,7 +310,7 @@ next
   finally show ?thesis .
 qed
 
-(* Auxiliary for Theorems 3.2 and 5.4: reflection and translation preserve integrability. *)
+(* Auxiliary: reflection and translation preserve integrability. *)
 lemma integrable_reflect_translate:
   fixes f :: "'a::euclidean_space \<Rightarrow> real"
   assumes fi: "integrable lborel f"
@@ -330,7 +322,7 @@ proof -
     (measurable, simp add: eq fi)
 qed
 
-(* Auxiliary for Theorems 3.2 and 5.4: a normalized nonnegative kernel defines a probability measure. *)
+(* Auxiliary: a normalized nonnegative kernel defines a probability measure. *)
 lemma kernel_density:
   fixes rho :: "'a::euclidean_space \<Rightarrow> real"
   assumes ri: "integrable lborel rho" and rn: "\<And>x. 0 \<le> rho x"
@@ -352,7 +344,7 @@ proof -
     by (simp add: measure_def em_uni)
 qed
 
-(* Auxiliary for Theorems 3.2 and 5.4: the pointwise power estimate underlying convolution contraction. *)
+(* Auxiliary: the pointwise power estimate underlying convolution contraction. *)
 lemma convolution_power_bound:
   fixes rho f :: "'a::euclidean_space \<Rightarrow> real"
   assumes ri: "integrable lborel rho" and rn: "\<And>x. 0 \<le> rho x"
@@ -386,7 +378,7 @@ proof -
       convolution_def by simp
 qed
 
-(* Auxiliary for Theorems 3.2 and 5.4: Fubini evaluation of the integrated convolution majorant. *)
+(* Auxiliary: Fubini evaluation of the integrated convolution majorant. *)
 lemma convolution_integral:
   fixes rho f :: "'a::euclidean_space \<Rightarrow> real"
   assumes ri: "integrable lborel rho" and rn: "\<And>x. 0 \<le> rho x"
@@ -439,7 +431,7 @@ proof -
     unfolding convolution_def .
 qed
 
-(* Auxiliary for Theorems 3.2 and 5.4: convolution is an Lp contraction for general L1 intersect Lp targets. *)
+(* Auxiliary: convolution is an Lp contraction for general L1 intersect Lp targets. *)
 theorem convolution_Lp_contraction:
   fixes rho f :: "'a::euclidean_space \<Rightarrow> real"
   assumes rc: "continuous_on UNIV rho" and ri: "integrable lborel rho"
@@ -474,12 +466,12 @@ proof -
     unfolding Lp_seminorm_def by (rule powr_mono2) (use p le in auto)
 qed
 
-(* Auxiliary for (3.2): the integral defining the paper convolution. *)
+(* Auxiliary for (3.2): the integral defining the convolution. *)
 lemma convolution_apply:
   "convolution rho f x = (\<integral>y. rho (x-y) * f y \<partial>lborel)"
   by (simp only: convolution_def)
 
-(* Auxiliary for Theorems 3.2 and 5.4: bounded targets give integrable convolution integrands. *)
+(* Auxiliary: bounded targets give integrable convolution integrands. *)
 lemma convolution_integrand_integrable:
   fixes f :: "'a::euclidean_space \<Rightarrow> real" and x :: 'a
   assumes k: "0 < k" and fb: "\<And>y. \<bar>f y\<bar> \<le> M"
@@ -493,7 +485,7 @@ proof -
   then show ?thesis by (simp add: mult.commute)
 qed
 
-(* Auxiliary for Theorems 3.2 and 5.4: a weaker support estimate reused by the limit proof. *)
+(* Auxiliary: a weaker support estimate reused by the limit proof. *)
 lemma mollifier_support_two:
   fixes x :: "'a::euclidean_space"
   assumes k: "0 < k" and x: "2 / real k \<le> norm x"
@@ -501,7 +493,7 @@ lemma mollifier_support_two:
   by (rule mollifier_support[OF k])
      (use k x in \<open>auto simp: field_simps\<close>)
 
-(* Auxiliary for (3.2) and Theorem 5.4: continuity for arbitrary integrable targets. *)
+(* Auxiliary for (3.2): continuity for arbitrary integrable targets. *)
 lemma mollified_continuous:
   fixes f :: "'a::euclidean_space \<Rightarrow> real"
   assumes fi: "integrable lborel f"
@@ -510,7 +502,7 @@ lemma mollified_continuous:
         where C="real k ^ DIM('a) / mollifier_bump_mass TYPE('a)"])
      (simp add: mollifier_nonneg mollifier_bound)
 
-(* Auxiliary for Theorems 3.2 and 5.4: uniform bound for the exact normalized paper kernels. *)
+(* Auxiliary: a uniform bound for the normalized kernels. *)
 lemma mollifier_convolution_bound:
   fixes f :: "'a::euclidean_space \<Rightarrow> real" and k :: nat and M :: real and x :: "'a"
   assumes k_pos: "k > 0"
@@ -553,7 +545,7 @@ proof -
   finally show ?thesis.
 qed
 
-(* Auxiliary mollifier fact for the construction in Theorems 3.2 and 5.4; not separately numbered. *)
+(* Auxiliary mollifier fact. *)
 lemma mollifier_pointwise_limit:
   fixes f :: "'a::euclidean_space \<Rightarrow> real" and x :: "'a" and M :: real
   assumes f_bdd: "\<And>y. \<bar>f y\<bar> \<le> M"
@@ -687,7 +679,7 @@ proof (rule tendstoI)
   qed
 qed
 
-(* Auxiliary for Theorems 3.2 and 5.4: bounded continuous-target base case for the exact kernel. *)
+(* Auxiliary: bounded continuous-target base case for the exact kernel. *)
 theorem mollifier_continuous_Lp_convergence:
   fixes f :: "'a::euclidean_space \<Rightarrow> real" and Q :: "'a set" and M p :: real
   assumes p_pos: "p > 0"
@@ -793,7 +785,7 @@ proof -
     using filterlim_sequentially_Suc[THEN iffD1, OF shifted] .
 qed
 
-(* Auxiliary for Theorems 3.2 and 5.4: continuous compactly supported functions are bounded and integrable. *)
+(* Auxiliary: continuous compactly supported functions are bounded and integrable. *)
 lemma compact_continuous_bounds:
   fixes g :: "'a::euclidean_space \<Rightarrow> real"
   assumes gc: "continuous_on UNIV g" and gs: "\<And>x. R < norm x \<Longrightarrow> g x = 0"
@@ -824,7 +816,7 @@ proof -
   show ?thesis by (intro exI[where x="?M"]) (use M bd gi gpi in blast)
 qed
 
-(* Auxiliary for Theorems 3.2 and 5.4: compactly supported comparison functions for the convergence proof. *)
+(* Auxiliary: compactly supported comparison functions for the convergence proof. *)
 lemma compact_continuous_dense:
   fixes f :: "'a::euclidean_space \<Rightarrow> real"
   assumes p: "1 \<le> p" and fm: "f \<in> borel_measurable borel"
@@ -878,7 +870,7 @@ proof -
   show ?thesis by (intro exI[where x="?g"]) (use gc gs gi ge in blast)
 qed
 
-(* Auxiliary for Theorems 3.2 and 5.4: linearity of mollification for integrable targets. *)
+(* Auxiliary: linearity of mollification for integrable targets. *)
 lemma mollified_diff:
   fixes f g :: "'a::euclidean_space \<Rightarrow> real"
   assumes fi: "integrable lborel f" and gi: "integrable lborel g"
@@ -896,7 +888,7 @@ proof -
     (simp only: convolution_def right_diff_distrib Bochner_Integration.integral_diff[OF ifi igi])
 qed
 
-(* Auxiliary for Theorems 3.2 and 5.4: the exact paper kernel is an Lp contraction. *)
+(* Convolution with the kernel does not increase the L^p seminorm. *)
 lemma mollified_Lp_bounds:
   fixes f :: "'a::euclidean_space \<Rightarrow> real"
   assumes k: "0 < k" and p: "1 \<le> p" and fi: "integrable lborel f"
@@ -916,7 +908,7 @@ proof -
         mollifier_integral_one[OF k] p fi fpi])
 qed
 
-(* Auxiliary for Theorems 3.2 and 5.4: closure of Lp under subtraction. *)
+(* Auxiliary: closure of Lp under subtraction. *)
 lemma Lp_diff_integrable:
   fixes f g :: "'a \<Rightarrow> real"
   assumes p: "1 \<le> p" and fm: "f \<in> borel_measurable M" and gm: "g \<in> borel_measurable M"
@@ -929,7 +921,7 @@ proof -
   show ?thesis using Lp_Minkowski_integrable[OF p fm ng fi ngi] by simp
 qed
 
-(* Auxiliary for Theorems 3.2 and 5.4: three-term error splitting in the approximate-identity proof. *)
+(* Auxiliary: three-term error splitting in the approximate-identity proof. *)
 lemma Lp_triangle_three:
   fixes A B C :: "'a \<Rightarrow> real"
   assumes p: "1 \<le> p" and Am: "A \<in> borel_measurable M"
@@ -948,7 +940,7 @@ proof -
       Lp_Minkowski_inequality[OF p Am Bm Ai Bi] by linarith
 qed
 
-(* Proofs of Theorems 3.2 and 5.4: explicit mollification converges for unbounded compactly supported Lp targets. *)
+(* Explicit mollification converges for unbounded compactly supported Lp targets. *)
 theorem mollifier_Lp_convergence:
   fixes f :: "'a::euclidean_space \<Rightarrow> real" and S :: "'a set"
   assumes p: "1 \<le> p" and fm: "f \<in> borel_measurable borel"
@@ -1043,7 +1035,7 @@ qed
 definition zero_extension :: "'a set \<Rightarrow> ('a \<Rightarrow> real) \<Rightarrow> 'a \<Rightarrow> real" where
   "zero_extension S f x = (if x \<in> S then f x else 0)"
 
-(* Equation (3.2) and the convolution in Theorem 5.4, written as an integral over the original domain. *)
+(* The mollified target, as an integral over the original domain. *)
 definition mollified_target ::
   "'a::euclidean_space set \<Rightarrow> ('a \<Rightarrow> real) \<Rightarrow> nat \<Rightarrow> 'a \<Rightarrow> real" where
   "mollified_target S f k x = (\<integral>y. mollifier k (x-y)*f y \<partial>(lebesgue_on S))"
@@ -1065,7 +1057,7 @@ proof -
   finally show ?thesis .
 qed
 
-(* Auxiliary for Theorems 3.2 and 5.4: compact support makes every Lp target integrable for p >= 1. *)
+(* Auxiliary: compact support makes every Lp target integrable for p >= 1. *)
 lemma compact_Lp_imp_L1:
   fixes f :: "'a::euclidean_space \<Rightarrow> real"
   assumes p: "1 \<le> p" and fm: "f \<in> borel_measurable borel"
@@ -1096,7 +1088,7 @@ proof -
         use pow fs p in \<open>auto simp: indicator_def\<close>)
 qed
 
-(* Auxiliary for Theorems 3.2 and 5.4: the coefficient integrals are independent of the Borel representative. *)
+(* Auxiliary: the coefficient integrals are independent of the Borel representative. *)
 lemma mollified_target_representative:
   fixes S :: "'a::euclidean_space set" and f g :: "'a \<Rightarrow> real"
   assumes S: "S \<in> sets borel" and gm: "g \<in> borel_measurable borel"
@@ -1127,7 +1119,7 @@ proof (rule ext)
       convolution (mollifier k) (zero_extension S g) x" .
 qed
 
-(* Auxiliary for Theorems 3.2 and 5.4: a Borel zero extension used only internally to prove the original target's integral formulas. *)
+(* Auxiliary: a Borel zero extension used only internally to prove the integral formula for the original targets. *)
 lemma zero_extension_representative:
   fixes S :: "'a::euclidean_space set" and f :: "'a \<Rightarrow> real"
   assumes p: "1 \<le> p" and Sb: "bounded S" and Sm: "S \<in> sets borel"
@@ -1181,7 +1173,7 @@ proof -
     (use Fm Fi Fpi R Fs Feq conv Zm Zeq in blast)
 qed
 
-(* Proofs of Theorems 3.2 and 5.4: the paper's actual integral formula for arbitrary Lebesgue Lp targets. *)
+(* The mollified target converges in L^p(S), for arbitrary Lebesgue L^p targets. *)
 theorem mollified_target_Lp:
   fixes S :: "'a::euclidean_space set" and f :: "'a \<Rightarrow> real"
   assumes p: "1 \<le> p" and Sb: "bounded S" and Sm: "S \<in> sets borel"
@@ -1236,7 +1228,7 @@ proof -
     unfolding same by (rule mollifier_Lp_convergence[OF p Fm Fi Fpi R Fs Sb Sm])
 qed
 
-(* Auxiliary for Theorems 3.2 and 5.4: the smoothed zero extension remains compactly supported. *)
+(* Auxiliary: the smoothed zero extension remains compactly supported. *)
 lemma mollified_support:
   fixes f :: "'a::euclidean_space \<Rightarrow> real" and x :: 'a
   assumes k: "0 < k" and fs: "\<And>y. R < norm y \<Longrightarrow> f y = 0"
@@ -1262,7 +1254,7 @@ proof -
   show ?thesis unfolding convolution_def by (simp only: zero integral_zero)
 qed
 
-(* Auxiliary for Theorems 3.2 and 5.4: a supported function has the same local and global Lp seminorm. *)
+(* Auxiliary: a supported function has the same local and global Lp seminorm. *)
 lemma Lp_seminorm_supported:
   fixes h :: "'a::euclidean_space \<Rightarrow> real" and S :: "'a set"
   assumes p: "0 < p" and Sm: "S \<in> sets borel"
@@ -1281,7 +1273,7 @@ proof -
   finally show ?thesis unfolding Lp_seminorm_def by simp
 qed
 
-(* Proofs of Theorems 3.2 and 5.4: convergence of the mollified zero extension in Lp of the whole ambient space. *)
+(* Convergence of the mollified zero extension in Lp of the whole ambient space. *)
 theorem mollifier_global_Lp_convergence:
   fixes f :: "'a::euclidean_space \<Rightarrow> real"
   assumes p: "1 \<le> p" and fm: "f \<in> borel_measurable borel"
@@ -1321,7 +1313,7 @@ proof -
   show ?thesis by (rule Lim_transform_eventually[OF lim same])
 qed
 
-(* Proofs of Theorems 3.2 and 5.4: whole-space Lp convergence to the original completed-Lebesgue zero extension. *)
+(* Whole-space Lp convergence to the original completed-Lebesgue zero extension. *)
 theorem mollified_target_global_Lp:
   fixes S :: "'a::euclidean_space set" and f :: "'a \<Rightarrow> real"
   assumes p: "1 \<le> p" and Sb: "bounded S" and Sm: "S \<in> sets borel"
@@ -1382,7 +1374,7 @@ proof -
     unfolding same by (rule mollifier_global_Lp_convergence[OF p Fm Fi Fpi R Fs])
 qed
 
-(* Auxiliary for the coefficient formulas after (3.4) and in Theorem 5.4: every coefficient integral is genuinely integrable. *)
+(* Auxiliary: the integrand of the mollified target is integrable. *)
 lemma mollified_target_integrand_integrable:
   fixes S :: "'a::euclidean_space set" and f :: "'a \<Rightarrow> real" and x :: 'a
   assumes p: "1 \<le> p" and Sb: "bounded S" and Sm: "S \<in> sets borel"

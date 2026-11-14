@@ -1,7 +1,7 @@
 section \<open>Constructive Approximation in \<open>L\<^sup>p\<close>\<close>
 
 theory Lp_Approximation
-  imports Universal_Approximation_1d Lp_Inequalities
+  imports Universal_Approximation_1d "Mollifiers_Lp.Lp_Inequalities"
 begin
 
 text \<open>
@@ -10,9 +10,8 @@ text \<open>
   Universal\_Approximation\_1d (Theorem 2.1 there) to an \<open>L\<^sup>p[a,b]\<close> approximation result
   (Theorem 3.1 in the paper).  The argument is exactly as trivial as the authors say: a
   function within \<open>\<eta>\<close> of \<open>f\<close> uniformly on \<open>[a,b]\<close> is within \<open>\<eta>(b-a)\<^sup>1\<^sup>/\<^sup>p\<close> of \<open>f\<close> in
-  \<open>L\<^sup>p[a,b]\<close>.  (Theorem 3.2, the extension to \<open>f \<in> L\<^sup>p[a,b]\<close> not assumed continuous, is
-  proved in \<^file>\<open>Lp_Approximation_General.thy\<close>, via density of the continuous functions
-  in \<open>L\<^sup>p\<close> rather than via the paper's mollifiers.)
+  \<open>L\<^sup>p[a,b]\<close>.  (Theorem 3.2, for targets in \<open>L\<^sup>p[a,b]\<close> that need not be continuous, is
+  in the theories \<open>Mollifier_Networks\<close> and \<open>Lp_Representatives\<close>.)
 
   We do \<open>not\<close> build on the AFP entry \<open>Lp\<close> (Gou\"ezel) here, even though it offers exactly
   the general quasinorm \<open>Norm (\<LL> p M)\<close> this section specializes: that entry's
@@ -20,9 +19,8 @@ text \<open>
   Isabelle's class system cannot merge with \<open>Smooth_Manifolds\<close>'s own \<open>scaleR\<close> instantiation
   for function types (a hard "clash of specifications", not a design choice) -- and this
   project needs \<open>Smooth_Manifolds\<close> for the bump function that seeds the mollifier
-  (\<^file>\<open>Mollifiers.thy\<close>).
-  Since \<open>Lp_norm\<close> only ever needs the elementary Bochner-integral formula below (see
-  \<open>Lp_norm_continuous_eq\<close>), not Minkowski/H\"older/completeness, this costs us nothing here.
+  (\<^file>\<open>Mollifiers_Lp/Mollifiers.thy\<close>).
+  Since \<open>Lp_norm\<close> only needs the Bochner-integral formula below, this costs nothing here.
 \<close>
 
 text \<open>
@@ -52,7 +50,7 @@ text \<open>
 
   \<open>Lp_norm\<close> is nonetheless \<^emph>\<open>not\<close> the object the paper's theorems are stated with:
   \<open>\<parallel>\<cdot>\<parallel>\<^sub>L\<^sup>p\<close> is \<open>[0,\<infinity>]\<close>-valued, assigning \<open>\<infinity>\<close> to a divergent integral rather than excluding
-  it.  That object is \<open>Lp_enorm\<close> (\<^file>\<open>Lp_Inequalities.thy\<close>), and Theorems 3.1, 3.2, 5.3
+  it.  That object is \<open>Lp_enorm\<close> (\<^file>\<open>Mollifiers_Lp/Lp_Inequalities.thy\<close>), and Theorems 3.1, 3.2, 5.3
   and 5.4 are stated with it.  \<open>Lp_norm\<close> remains as the \<^typ>\<open>real\<close>-valued working
   form in which the H\"older and Minkowski estimates are carried out, linked to
   \<open>Lp_enorm\<close> by \<open>Lp_enorm_eq_Lp_norm\<close> below.
@@ -76,49 +74,17 @@ lemma Lp_norm_integrable_eq:
   using g_int unfolding Lp_norm_def by simp
 
 text \<open>
-  For a continuous \<open>g\<close>, \<open>Lp_norm\<close> agrees with the elementary Henstock--Kurzweil-integral
-  formula already used in theory Universal\_Approximation\_1d.  This is the only place we
-  touch the measure-theoretic machinery; every other proof in this theory works with the
-  ordinary \<open>integral\<close>.
-\<close>
-(* Auxiliary for Theorem 3.1; not separately numbered. *)
-lemma Lp_norm_continuous_eq:
-  fixes g :: "real \<Rightarrow> real"
-  assumes cont_g: "continuous_on {a..b} g"
-  assumes p_pos: "p > (0::real)"
-  shows "Lp_norm p a b g = (integral {a..b} (\<lambda>x. \<bar>g x\<bar> powr p)) powr (1 / p)"
-proof -
-  (* {a..b} is closed, hence Borel, hence Lebesgue measurable. *)
-  have S_meas: "{a..b} \<in> sets lebesgue"
-    by (intro sets_completionI_sets, simp)
-
-  (* Likewise |g|^p is continuous, using p > 0 to handle the point(s) where g vanishes. *)
-  have powr_continuous: "continuous_on {a..b} (\<lambda>x. \<bar>g x\<bar> powr p)"
-  proof (rule continuous_on_powr')
-    show "continuous_on {a..b} (\<lambda>x. \<bar>g x\<bar>)"
-      using cont_g by (intro continuous_intros)
-    show "continuous_on {a..b} (\<lambda>x. p)"
-      by (rule continuous_on_const)
-    show "\<forall>x\<in>{a..b}. \<bar>g x\<bar> \<ge> 0 \<and> (\<bar>g x\<bar> = 0 \<longrightarrow> p > 0)"
-      using p_pos by simp
-  qed
-  have powr_integrable: "integrable (lebesgue_on {a..b}) (\<lambda>x. \<bar>g x\<bar> powr p)"
-    using continuous_imp_integrable_real[OF powr_continuous] .
-
-  (* Bridge: the Bochner integral over lebesgue_on {a..b} is the Henstock-Kurzweil integral. *)
-  have bochner_eq_HK: "(\<integral>x. \<bar>g x\<bar> powr p \<partial>(lebesgue_on {a..b})) = integral {a..b} (\<lambda>x. \<bar>g x\<bar> powr p)"
-    using lebesgue_integral_eq_integral[OF powr_integrable S_meas] .
-
-  show ?thesis
-    unfolding Lp_norm_integrable_eq[OF powr_integrable] bochner_eq_HK by (rule refl)
-qed
-
-text \<open>
   Each summand of the network is \<open>\<sigma>\<close> composed with the affine map \<open>x \<mapsto> w(x-t)\<close>, which is
   continuous; so a \<^emph>\<open>measurable\<close> \<open>\<sigma>\<close> already makes every summand measurable.  This is what
   replaces the appeal to continuity of \<open>\<sigma>\<close> in Theorems 3.1 and 3.2: what the \<open>L\<^sup>p\<close> norm
   needs of the network is measurability, and nothing more.
 \<close>
+(* Auxiliary for Theorems 3.1-3.2: measurability of equation (2.2). *)
+lemma G_network_measurable:
+  assumes meas: "\<sigma> \<in> borel_measurable borel"
+  shows "G_network \<sigma> f a b N w \<in> borel_measurable borel"
+  unfolding G_network_def using meas by measurable
+
 (* Auxiliary for Theorem 3.1; not separately numbered. *)
 lemma sigma_shift_measurable:
   fixes \<sigma> :: "real \<Rightarrow> real" and w t :: real
@@ -158,9 +124,8 @@ lemma sigmoidal_Lp_approximation_real:
    1) Let \<eta> := (\<epsilon>/2) / (b-a) powr (1/p).
    2) Invoke the uniform-norm theorem with tolerance \<eta> to get N, w with
       |G_Nf(x) - f(x)| < \<eta> for every x \<in> [a,b].
-   3) G_Nf is continuous (\<sigma> is continuous by assumption), hence so is
-      x \<mapsto> |G_Nf(x)-f(x)|^p, hence Lp_norm agrees with the Henstock-Kurzweil integral formula
-      (Lp_norm_continuous_eq), which is integrable on the compact interval [a,b].
+   3) G_Nf is Borel measurable because \<sigma> is, and |G_Nf - f|^p is bounded by \<eta>^p on [a,b],
+      hence integrable there.
    4) Bound the integral by the constant \<eta>^p, take the p-th root, and simplify:
       (\<eta>^p (b-a)) powr (1/p) = \<eta> (b-a) powr (1/p) = \<epsilon>/2 < \<epsilon>. *)
 proof -
@@ -321,7 +286,7 @@ subsection \<open>Theorem 3.1 in the extended reals\<close>
 
 text \<open>
   \<^const>\<open>Lp_norm\<close> is \<^typ>\<open>real\<close>-valued and so must exclude a divergent integral outright.
-  \<^const>\<open>Lp_enorm\<close> (\<^file>\<open>Lp_Inequalities.thy\<close>) is the \<open>[0,\<infinity>]\<close>-valued object of the textbook
+  \<^const>\<open>Lp_enorm\<close> (\<^file>\<open>Mollifiers_Lp/Lp_Inequalities.thy\<close>) is the \<open>[0,\<infinity>]\<close>-valued object of the textbook
   definition, which assigns \<open>\<infinity>\<close> there instead.  The two agree on integrable arguments, so
   the \<open>L\<^sup>p\<close> theorems can be stated in the extended reals -- their proper home -- while the
   H\"older and Minkowski estimates that drive the proofs stay in \<^typ>\<open>real\<close>, where they
@@ -336,23 +301,6 @@ lemma Lp_enorm_eq_Lp_norm:
   unfolding Lp_enorm_eq_seminorm[OF h_int] Lp_seminorm_def
             Lp_norm_integrable_eq[OF h_int]
   by (rule refl)
-
-text \<open>Continuity on the compact interval gives the integrability the bridge needs.\<close>
-
-(* Auxiliary for Theorem 3.1; not separately numbered. *)
-lemma continuous_imp_powr_integrable:
-  fixes h :: "real \<Rightarrow> real"
-  assumes cont_h: "continuous_on {a..b} h" and p_pos: "0 < p"
-  shows "integrable (lebesgue_on {a..b}) (\<lambda>x. \<bar>h x\<bar> powr p)"
-proof -
-  have "continuous_on {a..b} (\<lambda>x. \<bar>h x\<bar> powr p)"
-  proof (rule continuous_on_powr')
-    show "continuous_on {a..b} (\<lambda>x. \<bar>h x\<bar>)" using cont_h by (intro continuous_intros)
-    show "continuous_on {a..b} (\<lambda>x. p)" by (rule continuous_on_const)
-    show "\<forall>x\<in>{a..b}. \<bar>h x\<bar> \<ge> 0 \<and> (\<bar>h x\<bar> = 0 \<longrightarrow> p > 0)" using p_pos by simp
-  qed
-  from continuous_imp_integrable_real[OF this] show ?thesis .
-qed
 
 (* Theorem 3.1: Lp approximation of continuous targets; measurable activation. *)
 theorem sigmoidal_Lp_approximation_theorem:

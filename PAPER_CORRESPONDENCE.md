@@ -1,4 +1,4 @@
-# Paper correspondence after the 2026-09-05 repairs
+# Paper correspondence (updated 2026-11-14)
 
 Reference: D. Costarelli and R. Spigler, *Constructive Approximation by Superposition of Sigmoidal Functions*, Analysis in Theory and Applications 29(2), 169–196 (2013), [publisher record](https://www.global-sci.com/index.php/ata/article/view/7982), DOI 10.4208/ata.2013.v29.n2.8. Printed page numbers are used below.
 
@@ -9,54 +9,64 @@ The original findings are preserved in [the audit snapshot](PAPER_AUDIT_2026-09-
 | Paper | Current Isabelle result or definition | Correspondence and qualifications |
 |---|---|---|
 | Definition 2.1 | sigmoidal | The two limits only. Boundedness is the separate predicate bounded_function, matching the paper's "boundedness, continuity and/or monotonicity may be prescribed in addition"; continuity and monotonicity are never imposed. |
-| Lemma 2.1 | sigmoidal_uniform_approximation | Uniform saturation of sigma away from the nodes, in both directions, for every node of a finite list. |
-| Lemma 5.1 | sigmoidal_uniform_approximation_dist | The radial companion of Lemma 2.1, generalized from R^2 to an arbitrary real normed vector space. |
+| Lemma 2.1 | saturated; sigmoidal_saturated | Stated without nodes, for the difference t = x - x_k: the predicate saturated sigma w h tau says that sigma (w t) is within tau of 1 for t >= h and of 0 for t <= -h, and a sigmoidal function is saturated for every slope beyond a threshold. Non-strict inequalities. |
+| Lemma 5.1 | sigmoidal_uniform_approximation_dist | The radial companion of Lemma 2.1, generalized from R^2 to an arbitrary real normed vector space. Derived from sigmoidal_saturated. |
 | Equation (2.2) | G_network | The endpoint-coefficient univariate network. The list has the exterior node at index 0, so paper indices are shifted by one. |
-| Theorem 2.1 | sigmoidal_approximation_theorem; sigmoidal_uniform_approximation_sup | Continuous targets; the latter gives the literal strict supremum conclusion. The fixed-parameter estimate is exposed for the prescribed-weight corollaries. |
+| Theorem 2.1 | sigmoidal_approximation_all_weights; sigmoidal_uniform_approximation_sup_all_weights; sigmoidal_approximation_theorem; sigmoidal_uniform_approximation_sup | Continuous targets, for every slope beyond a threshold (the remark after the theorem in the source). All four are consequences of the error bound G_network_error_bound. The estimate with the parameters of the source's proof, sigmoidal_approximation_fixed_parameters, is an instance of that bound and is used by the prescribed-weight corollaries. |
 | Theorem 3.1 | sigmoidal_Lp_approximation_theorem | Continuous targets and the ordinary extended-real Lp error; Borel-measurable activation is explicit. |
 | Equations (3.1)-(3.4); radial extension after Theorem 5.4 | zero_extension, mollifier_bump, mollifier, mollified_target | Exact exponential bump, dimension-dependent normalization, support radius 1/k, and the convolution of the original completed-Lebesgue zero extension. |
-| Theorem 3.2 | mollifier_approximation; sigmoidal_Lp_approximation_lebesgue; sigmoidal_Lp_approximation_theorem_general | The explicit integral-coefficient network approximates every Lebesgue Lp target. No global Borel, boundedness, or continuity assumption on the target. The existential Lebesgue form and the printed Borel-target form are both derived from the constructive one by instantiating the mollifier index. |
-| Equations (4.2), (4.3), estimate (4.4) | forward_diff, Gj_network, forward_diff_consistency | Finite differences of target samples, not derivatives of the activation. Supporting lemmas are labelled by the enclosing paper result. |
-| Theorem 4.1 | forward_diff_simultaneous_approximation; forward_diff_simultaneous_approximation_sup | One N and weight work for derivative orders 1 through n. The second gives the printed strict supremum conclusion for an arbitrary bounded sigmoidal activation. |
-| Theorem 4.2 | forward_diff_paper_rate | The paper's displayed quantitative shape and a strict supremum bound, with an explicit enlarged derivative-dependent consistency constant. The older rate lemmas remain supporting estimates, not claims of the identical printed constant. |
+| Theorem 3.2 | mollifier_approximation; sigmoidal_Lp_approximation_lebesgue | The explicit integral-coefficient network approximates every Lebesgue Lp target. No global Borel, boundedness, or continuity assumption on the target. The existential Lebesgue form is derived from the constructive one by instantiating the mollifier index. |
+| Equations (4.2), (4.3), estimate (4.4) | forward_diff, Gj_network, forward_diff_consistency, forward_diff_node_error | Finite differences of target samples, not derivatives of the activation. Estimate (4.4), which the source cites as well known, is proved with the constant j sup abs f^(j+1). |
+| Theorem 4.1 | forward_diff_simultaneous_approximation; forward_diff_simultaneous_approximation_sup | One N and weight work for derivative orders 1 through n. Derived from the rate of Theorem 4.2 (derivative_networks_rate). The second gives the printed strict supremum conclusion. |
+| Theorem 4.2 | forward_diff_paper_rate; forward_diff_rate_saturated; forward_diff_rate_pointwise | The printed bound, for every positive constant that satisfies (4.4) at the nodes and every N > j (the source assumes N > j+3). The second form holds for every slope whose saturation tolerance at distance h is 1/N. Both follow from Gj_network_error_bound, which is the estimate of the source's proof without its case distinction. |
 | Equation (5.1) | multivariate_network, sample_point, grid_point, sigma_anchor | Function coefficients now sample endpoints. Positive-height radial centers remain midpoints; the boundary radial center is exterior. These roles are no longer conflated. |
 | Theorem 5.1 | multivariate_uniform_approximation_sup; translated_multivariate_uniform_approximation | Strict supremum approximation. The translation wrapper allows a separate coordinate origin in each equal-length interval, including the paper's square [a,b] × [c,d]. |
-| Theorem 5.2 | multivariate_holder_rate_sup | A verified replacement bound for the correct operator, not the false printed coefficient. See the counterexample below. |
+| Theorem 5.2 | multivariate_holder_rate_sup; holder_rate_printed_bound; holder_rate_printed_bound_unit_range; paper_5_2_counterexample; paper_5_2_counterexample_general; paper_5_2_counterexample_continuous | The rate in every dimension with the constant L (b-a)^alpha (d^(alpha/2) + sup abs sigma) plus an arbitrary c > 0. The printed bound holds for d = 2 when sup abs sigma <= 2^(alpha/2), in particular for activations with values in [0,1], and fails in general, also for a continuous activation. See below. |
 | Theorem 5.3 | multivariate_sigmoidal_Lp_approximation_theorem; translated_multivariate_Lp_approximation | Corrected endpoint operator on [a,b]^d; Borel-measurable activation. The translated-domain wrapper carries it to independently translated equal-length coordinate intervals. |
-| Theorem 5.4 | multivariate_mollifier_approximation; multivariate_sigmoidal_Lp_approximation_lebesgue; multivariate_sigmoidal_Lp_approximation_theorem_general; translated_mollifier_approximation | Corrected endpoint operator, the exact radial mollifier and integral coefficients, and arbitrary Lebesgue Lp targets on [a,b]^d and on translated boxes. The existential Lebesgue form and the printed Borel-target form are both derived from the constructive one. |
+| Theorem 5.4 | multivariate_mollifier_approximation; multivariate_sigmoidal_Lp_approximation_lebesgue; translated_mollifier_approximation | Corrected endpoint operator, the exact radial mollifier and integral coefficients, and arbitrary Lebesgue Lp targets on [a,b]^d and on translated cubes. The existential Lebesgue form is derived from the constructive one. |
 | Corollary 6.1 | logistic_paper_joint_approximation | The prescribed logistic weight, arbitrary positive slack, one N > n+3, the function and all derivatives 1..n, strict supremum errors. |
 | Corollary 6.2 | gompertz_paper_joint_approximation | The printed Gompertz weight, including both absolute-value bars, arbitrary positive slack, and the same joint conclusion. |
 | Other Section 6 examples | Logistic, Gompertz, Heaviside and related function lemmas | Unnumbered supporting properties and supplementary identities are labelled as such, not assigned invented paper theorem numbers. |
 | Remark 5.2 | multivariate_network, and every Section 5 theorem, at the two choices of r0 | The distinguished difference coordinate r0 is a parameter throughout. The paper's (5.1) and the transposed (5.3) of Remark 5.2 are the two instances at CARD('n) = 2; no separate development. |
 | RBF commentary before Theorem 5.1, and Remark 5.1 | multivariate_network; sigmoidal_uniform_approximation_dist | Informal in the paper, so not labelled on any result. The activation is applied to a signed distance from a center, never to an affine functional, which is the structural reason Lemma 5.1 replaces Lemma 2.1. Recorded in the theory header. |
 | Remarks 4.1 and 5.1 | not formalized | Prose commentary. Remark 4.1 explains why differentiating G_N f is the wrong route, which is why Theorem 4.1 uses forward differences of f instead. |
-| Equation (7.1); Example 7.1 | example_f, example_f', example_71_uniform_approximation, example_71_joint_approximation | The target and the derivative printed on p.192, which is proved to be its derivative. Theorem 2.1 and Corollary 6.1 are instantiated at it. |
-| Equation (7.2); Example 7.2 | example_g, example_g_L1, example_g_Lp_integrable, example_72_mollifier_approximation | The target, its membership in L^1(R) as asserted, and the constructive Theorem 3.2 instantiated at it — the network with mollifier-integral coefficients that the paper plots. |
+| Equation (7.1); Example 7.1 | example_f, example_f', example_71_joint_approximation, example_71_explicit_parameters, example_71_explicit_network | The target and the derivative printed on p.192, which is proved to be its derivative. Corollary 6.1 is instantiated at it. With the proved bounds abs f' <= 21/4 and abs (f (-5)) <= 23/8 the explicit logistic theorem gives N and w for every accuracy, for instance N = 934 for 1/4. |
+| Equation (7.2); Example 7.2 | example_g, example_g_Lp_integrable, example_72_mollifier_approximation | The target and the constructive Theorem 3.2 instantiated at it, that is, the network with mollifier-integral coefficients that the paper plots. |
 | Example 7.3 | example_h, example_h_continuous, example_73_uniform_approximation | The bivariate target on the square, continuous everywhere, with Theorem 5.1 instantiated at it for either choice of the distinguished coordinate. |
 | Section 7 figures and reported errors | Not formalized | Figures 4-12 are plots, and the relative errors (approximately 1.08e-1, 5.88e-2, 7.27e-2, 9.40e-2) and sup-norm estimates are numerical measurements stated with an approximation sign. Nothing claims them, nor the comparative remarks about them. |
 
-## Theorem 5.2 has a false printed bound
+## Theorem 5.2: where the printed bound holds and where it fails
 
-This is not just a changed proof constant. The file [Theorem_5_2_Counterexample.thy](Theorem_5_2_Counterexample.thy) verifies the following counterexample to the printed formula on p. 185.
+The proof on p. 185 bounds the active term by 2^(alpha/2) h^alpha sup|sigma|, where the factor L is missing. The valid local estimate, proved as multivariate_H2_holder_bound in every dimension d, is
 
-- Q = [0,1]^2, N = 3, alpha = 1, and f(x,y) = 10y. This target is continuous, has Hölder constant L = 10, and supremum norm 10.
-- The activation is 0 for negative arguments, 1 for positive arguments, and 10 at zero. It is Borel measurable, bounded and sigmoidal, with supremum norm 10. These are allowed by the paper's stated hypotheses.
-- At z = (1/6,1/6), every positive weight gives the exact equation (5.1) network value 100/3. The target value is 5/3, so the absolute error is 95/3.
-- The printed bound specializes to (30 sqrt(2) + 10)/3, which is strictly smaller than 95/3.
+    L h^alpha (d^(alpha/2) + sup|sigma|).
 
-The verified facts cover the activation hypotheses, target hypotheses, exact network evaluation and numerical inequality. The theorem paper_5_2_counterexample proves that no positive weight satisfies even the corresponding pointwise-for-all-points bound, hence no such weight satisfies the stronger strict supremum bound printed in the paper.
+Three results follow.
 
-The apparent missing factor is L in the activation-norm term. This is a mathematical finding of this audit, not a claim of a published erratum. The project does not assume monotonicity or a unit-range activation to conceal this problem.
+- multivariate_holder_rate_sup: for every N and every c > 0 there is a weight threshold beyond which the supremum error is below [c + L (b-a)^alpha (d^(alpha/2) + sup|sigma|)] / N^alpha.
+- holder_rate_printed_bound: for d = 2 and sup|sigma| <= 2^(alpha/2), the bound printed in the paper holds. holder_rate_printed_bound_unit_range is the case of an activation with values in [0,1], which covers the logistic, Gompertz, and Heaviside functions.
+- paper_5_2_counterexample_general and paper_5_2_counterexample_continuous: the same failure for every nonnegative activation with value 10 at zero, in particular for the continuous function tent_activation. All coefficients of the operator are nonnegative for this target, so the network value at the centre is at least (10/3) sigma(0).
+- paper_5_2_counterexample (in [Theorem_5_2_Counterexample.thy](Theorem_5_2_Counterexample.thy)): the hypothesis on sup|sigma| cannot be dropped. With Q = [0,1]^2, N = 3, alpha = 1, f(x,y) = 10y, and the activation that is 0 for negative arguments, 1 for positive arguments, and 10 at zero, the network value at z = (1/6,1/6) is 100/3 for every positive weight, the target value is 5/3, and the printed bound specializes to (30 sqrt(2) + 10)/3 < 95/3.
 
-The verified strict-supremum replacement, valid in dimension d, is:
+Costarelli's thesis (Roma Tre, 2013/2014) repeats the printed bound as its Theorem 2.13. No erratum is known to us.
 
-    [2 + (1 + ||sigma||_infinity) L ((b-a)(d+2))^alpha] / N^alpha.
+## Results that are not in the source
 
-This replacement is deliberately identified as a different, non-sharp constant. It is not presented as a proof of the false printed formula or as a proof that merely inserting L gives a sharp corrected theorem.
+| Result | Isabelle | Content |
+|---|---|---|
+| Estimate for arbitrary coefficients | step_sum_error_bound | The sum of differences of a sequence q times shifted copies of the activation is within tau (abs (q 1) + (N-1) D) + 2 Ms D of q r, where D bounds the differences and r is the node two cells to the left of x. Theorems 2.1, 4.1, and 4.2 are derived from it. |
+| Error bound for the derivative networks | Gj_network_error_bound | If the forward differences are within E of a Lipschitz function g at the nodes, the derivative network is within tau (abs q0 + (N-1)(2E + L h)) + 2 Ms (2E + L h) + E + L max {2, j} h of g. |
+| Error bound | G_network_error_bound | For every N and every slope: the error is at most tau (abs (f a) + (N-1) eta1) + 2 Ms eta1 + eta2, with tau the saturation tolerance at distance h and eta1, eta2 the oscillation of f at the scales h and 2h. |
+| Lipschitz targets | G_network_lipschitz_error | tau (abs (f a) + L (b-a)) + 2 (1 + Ms) L (b-a) / N. |
+| Explicit logistic network | logistic_saturated; logistic_lipschitz_error; logistic_explicit_network | Thresholds for N and w with no existential quantifier. |
+| Worked example | oscillating_target_explicit_parameters; oscillating_target_explicit_network | Thresholds for every accuracy. N = 3047 and w = 3047 ln (1501 + 1800 pi) give error below 1/100 on [0,1]. |
+| Example 7.1 of the source | example_f_lipschitz; example_f_left_endpoint; example_71_explicit_parameters; example_71_explicit_network | Thresholds for every accuracy. N = 934 and w = (467/5) ln 2216 give error below 1/4 on [-5,5]. |
+| Affine units in several variables | affine_unit_span_dense | Cybenko's theorem for every bounded sigmoidal activation, continuous or not, on compact subsets of a real inner product space. Theorem 2.1 for the exponential function plus Stone-Weierstrass. |
+| Hermitian matrices | hermitian_sigmoidal_approximation (session hermitian/) | Theorem 2.1 for functions of a Hermitian matrix. |
 
 ## Assumption and norm safeguards
 
-The final Lp target assumptions are local to the completed Lebesgue measure on the approximation domain. Lp_borel_representative_on supplies a global Borel representative agreeing almost everywhere there; Lp_enorm_cong_AE transfers the approximation error back to the original target.
+The final Lp target assumptions are local to the completed Lebesgue measure on the approximation domain. Lp_borel_representative_on supplies a global Borel representative agreeing almost everywhere there, and the approximation error is transferred back to the original target.
 
 The activation measurability premise remains explicit. Boundedness and sigmoidal limits permit arbitrary nonmeasurable behavior on a bounded set, so they alone do not justify ordinary Lebesgue Lp expressions. This is a qualification of the paper's wording, not a replacement by the much stronger assumption of continuous activation.
 
@@ -64,11 +74,11 @@ Lp_enorm returns infinity when its powered absolute value is nonmeasurable, as w
 
 C_k_on expresses finite differentiability and continuity on an open neighborhood containing the interval. It does not impose analyticity, despite the parent library session's name.
 
-For Theorem 4.2, the chosen consistency constant is (2j+2) sup|f^(j+1)| + 1. It depends on the target and derivative order, not N or the activation. It dominates the previously proved j sup|f^(j+1)| consistency coefficient. The strict margin is retained before taking the supremum.
+Theorem 4.2 is proved for every positive constant that satisfies estimate (4.4). The constant j sup|f^(j+1)| satisfies it (forward_diff_node_error). The pointwise bound is smaller than the printed one by (C + L_j) h / N, which gives the strict inequality for the supremum.
 
 ## Explicit general-Lp mollifier construction
 
-The previously missing construction is implemented in [Mollifiers.thy](Mollifiers.thy) and [Mollifier_Networks.thy](Mollifier_Networks.thy). The exact seed is exp(1/(norm(x)^2 - 1)) inside the unit ball and zero outside. Its normalized dilates have integral one, are smooth to every order, are nonnegative, and vanish outside radius 1/k. These are not the older library-bump kernels of support radius 2/k.
+The previously missing construction is implemented in [Mollifiers.thy](Mollifiers_Lp/Mollifiers.thy) and [Mollifier_Networks.thy](Mollifier_Networks.thy). The exact seed is exp(1/(norm(x)^2 - 1)) inside the unit ball and zero outside. Its normalized dilates have integral one, are smooth to every order, are nonnegative, and vanish outside radius 1/k. These are not the older library-bump kernels of support radius 2/k.
 
 mollified_target S f k is the integral over S of rho_k(x-y) f(y). mollified_target_zero_extension identifies it with the whole-space convolution in (3.2), or its multivariate counterpart after (5.4). The coefficient definitions use the original f, not an arbitrarily chosen continuous approximation or a separately specified Borel representative.
 
@@ -88,13 +98,12 @@ This covers the domain shapes the paper uses. It is not a claim of literal cover
 
 The Lp layer is arranged so that no theory sits off the path of a stated result:
 
-- [Lp_Inequalities.thy](Lp_Inequalities.thy) — Lp_seminorm and Lp_enorm, Hölder, Minkowski, measurability of the Lp integrand, and affine invariance of the Bochner integral over lborel. Imports only HOL-Analysis.
-- [Lp_Restriction.thy](Lp_Restriction.thy) — bridges between lborel, lebesgue and lebesgue_on S, zero extension, and almost-everywhere Borel representatives.
-- [Lp_Density.thy](Lp_Density.thy) — inner regularity, tent functions, and density of continuous functions in Lp. No mollifier is used here.
-- [Mollifiers.thy](Mollifiers.thy) — the paper's own mollifier, equation (3.3), over 'a::euclidean_space, and its approximate-identity convergence.
+- [Lp_Inequalities.thy](Mollifiers_Lp/Lp_Inequalities.thy) — Lp_seminorm and Lp_enorm, Hölder, Minkowski, measurability of the Lp integrand, and affine invariance of the Bochner integral over lborel. Imports only HOL-Analysis.
+- [Lp_Restriction.thy](Mollifiers_Lp/Lp_Restriction.thy) — bridges between lborel, lebesgue and lebesgue_on S, zero extension, and almost-everywhere Borel representatives.
+- [Lp_Density.thy](Mollifiers_Lp/Lp_Density.thy) — tent functions, and density of continuous functions in Lp of the whole space, derived from the L^1 case in HOL-Analysis (absolutely_integrable_approximate_continuous) by truncation and clipping.
+- [Mollifiers.thy](Mollifiers_Lp/Mollifiers.thy) — the mollifier, equation (3.3), over 'a::euclidean_space, and its approximate-identity convergence.
 - [Mollifier_Networks.thy](Mollifier_Networks.thy) — the coefficient formulas following (3.4) and the constructive Theorems 3.2 and 5.4.
 - [Lp_Representatives.thy](Lp_Representatives.thy) — the existential Lebesgue-target forms of those two theorems, derived from the constructive ones.
-- [Lp_Approximation_General.thy](Lp_Approximation_General.thy), [Multivariate_Lp_Approximation_General.thy](Multivariate_Lp_Approximation_General.thy) — the printed Borel-target Theorems 3.2 and 5.4, derived in turn from those, since a Borel target is measurable for the completed Lebesgue measure on the domain.
 
 Each result of the paper now sits beside the result it refines. The strict-supremum forms of Theorems 2.1, 4.1, 4.2, 5.1 and 5.2 are in the same theories as their pointwise counterparts, and Corollaries 6.1-6.2 are in [Concrete_Sigmoidal_Examples.thy](Concrete_Sigmoidal_Examples.thy) beside the logistic and Gompertz functions they are about. The single generic ingredient those supremum forms share, deriving a strict supremum bound from a halved pointwise bound, is [Sup_Estimates.thy](Sup_Estimates.thy) at the bottom of the import order. Two earlier theories, Paper_Corollaries and Paper_Multivariate, existed only because that four-line lemma sat high in the import order and forced the results that use it upwards; they have been dissolved.
 
@@ -135,3 +144,25 @@ New theory in the main session: Certified_Parameters.thy (imported by the capsto
 these additions the main session has 30 theories, 19,888 lines and 491 declared results; the
 audit checks 562 fact entries. Not formalized: the bounds M_f and L for the two numerical
 targets, the evaluation of the recipe in floating point, and the sampled errors.
+
+## Revision of 2026-11-14
+
+- One estimate for sums with arbitrary coefficients (step_sum_error_bound) now yields Theorems 2.1, 4.1, and 4.2. The derivative theorems are in one theory, [Simultaneous_Approximation.thy](Simultaneous_Approximation.thy). The theories for the first derivative, Simultaneous_Approximation_Rate and Simultaneous_Approximation_General_j, and the Taylor bounds for orders one to four are gone.
+- Theorem 4.2 is proved as printed (see the table above).
+- Lemma 2.1 is sigmoidal_saturated, in [Sigmoidal_Functions.thy](Sigmoidal_Functions.thy). Lemma 5.1 and the saturation lemma of the multivariate proof are derived from it.
+- New results: the classical multivariate theorem for affine units (affine_unit_span_dense), the continuous counterexample to the printed bound of Theorem 5.2, and the instance of the explicit logistic theorem for Example 7.1.
+- Removed: the two theories with the Borel-target forms of Theorems 3.2 and 5.4, which were special cases of the Lebesgue forms, the existence-only corollaries for the logistic and Gompertz functions, and the lemmas that no result used.
+- No proof uses the smt method.
+
+The main session has 28 theories, 12,514 lines, and 408 declared results. The audit checks 479 fact entries. Not formalized: the bound M_f for Example 7.1, the numbers computed with the parameters of the source's proof, and the sampled errors.
+
+## Session layout (2026-11-14, later)
+
+The four general theories Lp_Inequalities, Lp_Density, Lp_Restriction, and Mollifiers form the
+session Mollifiers_Lp in the subdirectory [Mollifiers_Lp](Mollifiers_Lp), which the main
+directory names in [ROOTS](ROOTS). Its parent is HOL-Analysis and it uses only the bump function
+of Smooth_Manifolds; none of its theories refers to sigmoidal functions, so it can be submitted to
+the AFP as an entry of its own (it has its own document/root.tex). The main session
+Sigmoid_Universal_Approximation has Mollifiers_Lp as parent. G_network_measurable moved from
+Lp_Restriction to Lp_Approximation. Lp_Density is now 298 lines (1,025 before). The two sessions
+have 28 theories and 11,748 lines; the audit checks 473 facts in both directories.

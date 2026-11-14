@@ -216,12 +216,24 @@ definition logit :: "real \<Rightarrow> real" where
 (* Supplementary logistic-function property for Section 6; no separate paper label. *)
 lemma sigmoid_logit_comp:
   "0 < p \<and> p < 1 \<Longrightarrow> sigmoid (logit p) = p"
-  by (smt (verit, del_insts) divide_pos_pos exp_ln_iff logit_def real_shrink_Galois sigmoid_def)
+proof -
+  assume p: "0 < p \<and> p < 1"
+  then have pos: "0 < p / (1 - p)" by simp
+  have "sigmoid (logit p) = (p / (1 - p)) / (1 + p / (1 - p))"
+    using p pos by (simp add: logit_def sigmoid_def)
+  also have "\<dots> = p" using p by (simp add: field_simps)
+  finally show ?thesis .
+qed
 
 (* Supplementary logistic-function property for Section 6; no separate paper label. *)
 lemma logit_sigmoid_comp:
   "logit (sigmoid p ) = p"
-  by (smt (verit, best) sigmoid_less_1 sigmoid_logit_comp sigmoid_pos sigmoid_strictly_increasing)
+proof -
+  have e: "0 < 1 + exp p" by (simp add: add_pos_pos)
+  have "sigmoid p / (1 - sigmoid p) = exp p"
+    unfolding sigmoid_def using e by (simp add: field_simps)
+  then show ?thesis using sigmoid_pos[of p] sigmoid_less_1[of p] by (simp add: logit_def)
+qed
 
 subsection \<open>The Logistic Function as an Embedding of the Line into the Unit Interval\<close>
 

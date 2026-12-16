@@ -5,16 +5,11 @@ theory Certified_Parameters
 begin
 
 text \<open>
-  The proof of Theorem 2.1 chooses \<open>\<eta>\<close> from the suprema of \<open>\<bar>f\<bar>\<close> and \<open>\<bar>\<sigma>\<bar>\<close>, a modulus \<open>\<delta>\<close>, and
-  then \<open>N\<close>.  In practice one has upper bounds \<open>M\<^sub>f\<close> and \<open>M\<^sub>\<sigma>\<close> for the suprema and a Lipschitz
-  constant \<open>L\<close> of \<open>f\<close>.  This theory shows that the same conclusion holds with
-  \<open>\<eta> = \<epsilon> / (M\<^sub>f + 2 M\<^sub>\<sigma> + 2)\<close>, \<open>\<delta> = \<eta> / L\<close>, and any \<open>N > 3\<close> with \<open>N > 2 (b - a) / \<delta>\<close> and
-  \<open>N > 1 / \<eta>\<close>, in particular with \<open>N = 1 + \<lfloor>max {3, 2 (b - a) / \<delta>, 1 / \<eta>}\<rfloor>\<close>.  For the logistic
-  function the weight \<open>w = N ln N / (b - a)\<close> satisfies the saturation condition, which gives a
-  network determined by \<open>\<epsilon>\<close>, \<open>a\<close>, \<open>b\<close>, \<open>M\<^sub>f\<close>, and \<open>L\<close> alone.  The second half of the
-  theory gives thresholds for \<open>N\<close> and the slope from the error bound of the univariate
-  theory, in which \<open>M\<^sub>f\<close> does not occur, and proves one instance with all its numbers.
-  Nothing here is a numbered result of the source paper.
+  Explicit parameters for Theorem 2.1. With bounds \<open>M\<^sub>f\<close>, \<open>M\<^sub>\<sigma>\<close> and a Lipschitz constant \<open>L\<close>,
+  the choice \<open>\<eta> = \<epsilon> / (M\<^sub>f + 2 M\<^sub>\<sigma> + 2)\<close>, \<open>\<delta> = \<eta> / L\<close>, and
+  \<open>N = 1 + \<lfloor>max {3, 2 (b - a) / \<delta>, 1 / \<eta>}\<rfloor>\<close> works, and for the logistic function so does the
+  weight \<open>w = N ln N / (b - a)\<close>. The second part gives thresholds for \<open>N\<close> and \<open>w\<close> from the error
+  bound of the univariate theory, in which \<open>M\<^sub>f\<close> does not occur, and one worked instance.
 \<close>
 
 subsection \<open>The subdivision parameter\<close>

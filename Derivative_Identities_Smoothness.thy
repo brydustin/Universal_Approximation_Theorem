@@ -4,20 +4,13 @@ theory Derivative_Identities_Smoothness
   imports Sigmoid_Definition
 begin
 
-text \<open>
-  Higher-order derivatives are expressed directly via the canonical library iterate
-  \<open>(deriv ^^ n) f\<close> (theory Real\_and\_Complex\_Analytic.Limits\_Higher\_Order\_Derivatives),
-  not a locally re-defined recursive function and not a convenience abbreviation either --
-  every occurrence below is written out as \<open>(deriv ^^ n) f\<close>.
-\<close>
-
 (*Reference: https://eecs.ceas.uc.edu/~minaiaa/papers/minai_sigmoids_NN93.pdf 
              https://analyticphysics.com/Mathematical%20Methods/Multiple%20Derivatives%20of%20the%20Sigmoid%20Function.htm *)
 
 text \<open>
-  The closed form of the \(n\)-th derivative of the logistic function is due to Minai and
-  Williams~\cite{MINAI1993845}.  It is proved here by induction on \(n\), with the recurrence
-  of the Stirling numbers of the second kind from the session \<open>HOL-Combinatorics\<close>.
+  The \<open>n\<close>-th derivative of the logistic function in closed form, due to Minai and
+  Williams~\cite{MINAI1993845}, by induction on \<open>n\<close> with the recurrence of the Stirling numbers of
+  the second kind.
 \<close>
 
 (* Auxiliary for the derivative formula: summation by parts for the powers of s. *)
@@ -98,19 +91,14 @@ proof -
 qed
 
 text \<open>
-  \<^theory>\<open>HOL-Analysis.Higher_Order_Derivatives\<close> declares no \<open>smooth_on\<close>, so we
-  keep our own small definition here, directly in terms of the library's \<open>C_k_on\<close>.
-  Smooth\_Manifolds supplies an unrelated Smooth.smooth\_on whose arguments come in the
-  opposite order, and its fact \<open>smooth_on_def\<close> shadows ours in any theory that also
-  imports \<^file>\<open>Mollifiers_Lp/Mollifiers.thy\<close>; such theories must qualify the name.
+  \<open>smooth_on\<close> in terms of \<open>C_k_on\<close>. \<open>Smooth_Manifolds\<close> has an unrelated \<open>smooth_on\<close>, so
+  theories that import both must qualify the name.
 \<close>
 definition smooth_on :: "(real \<Rightarrow> real) \<Rightarrow> real set \<Rightarrow> bool" where
   "smooth_on f U \<equiv> \<forall>k. C_k_on k f U"
 
 text \<open>
-  This derives smoothness from the derivative formula above.  Theory Sigmoid\_Analytic
-  reaches the same conclusion independently, from real analyticity; neither route depends
-  on the other.
+  Smoothness from the derivative formula; \<open>Sigmoid_Analytic\<close> proves it independently.
 \<close>
 (* Supplementary logistic derivative identity for Section 6; no separate paper label. *)
 corollary smooth_sigmoid:

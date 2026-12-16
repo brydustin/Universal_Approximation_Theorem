@@ -5,15 +5,8 @@ theory Sup_Estimates
 begin
 
 text \<open>
-  Several results of the paper are stated with a strict supremum, \<open>\<bar>\<bar>G\<^sub>N f - f\<bar>\<bar>\<^sub>\<infinity> < \<epsilon>\<close>,
-  while the constructions that establish them naturally deliver a pointwise bound at every
-  point of the interval.  A pointwise strict bound does not give a strict supremum bound --
-  the supremum of values all \<open>< \<epsilon>\<close> can equal \<open>\<epsilon>\<close> -- so the estimate is run at \<open>\<epsilon>/2\<close> and the
-  supremum is then bounded by \<open>\<epsilon>/2 < \<epsilon>\<close>.
-
-  This is the only content of that step, it involves nothing from this development, and it is
-  needed at four different places in the import order (Theorems 2.1, 4.1, 5.1 and 5.2), which
-  is why it sits here at the bottom rather than beside any one of them.
+  A pointwise bound \<open>< \<epsilon>\<close> does not give a supremum \<open>< \<epsilon>\<close>, so the estimates are run at
+  \<open>\<epsilon>/2\<close>. Used for Theorems 2.1, 4.1, 5.1, and 5.2.
 \<close>
 
 (* Auxiliary for uniform-norm conclusions: retain a strict margin when taking a supremum. *)

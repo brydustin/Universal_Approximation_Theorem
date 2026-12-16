@@ -5,20 +5,9 @@ theory Sigmoid_Analytic
 begin
 
 text \<open>
-  The logistic function is real-analytic on the whole line.  Because \<^const>\<open>sigmoid\<close> is
-  defined at an arbitrary \<open>real_normed_field\<close> that is also a Banach space, the holomorphic
-  extension required by \<^const>\<open>has_holo_extension_at\<close> is \<^emph>\<open>the same constant\<close> read at type
-  \<^typ>\<open>complex\<close>; no separate complex version is introduced.
-
-  The extension is holomorphic on the disc of radius \<open>\<pi>\<close> about every real centre, which is
-  what the criterion needs.  The radius \<open>\<pi>\<close> is uniform in the centre, but it is the largest
-  possible only for the centre \<open>0\<close>: the poles of \<open>exp z / (1 + exp z)\<close> are the points where
-  \<open>exp z = -1\<close>, i.e. \<open>z = i\<pi>(2k+1)\<close>, so the poles nearest to a real centre \<open>c\<close> are \<open>i\<pi>\<close> and
-  \<open>-i\<pi>\<close>, at distance \<open>sqrt (c\<^sup>2 + \<pi>\<^sup>2)\<close>.  The last subsection proves that the function is
-  holomorphic on the disc of that radius and has no holomorphic extension to a larger one.
-
-  Smoothness (\<open>smooth_sigmoid\<close> in theory \<open>Derivative_Identities_Smoothness\<close>) is obtained there
-  from the derivative formula; the route below is independent and also yields it.
+  The logistic function is real-analytic. Its complex instance is holomorphic on the disc of
+  radius \<open>\<pi>\<close> about every real centre \<open>c\<close>, and on the disc of radius \<open>sqrt (c\<^sup>2 + \<pi>\<^sup>2)\<close>, the
+  distance to the poles \<open>\<plusminus>i\<pi>\<close>, with no holomorphic extension to a larger disc.
 \<close>
 
 (* Auxiliary: the denominator of the logistic function has no zero in the strip |Im z| < pi. *)

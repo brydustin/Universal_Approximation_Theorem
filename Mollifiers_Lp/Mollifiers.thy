@@ -5,21 +5,11 @@ theory Mollifiers
 begin
 
 text \<open>
-  The mollifier \<open>\<rho>\<^sub>k(x) = k\<^sup>d \<psi>(k x) / \<integral>\<psi>\<close> on a Euclidean space of dimension \<open>d\<close>, with the profile
-  \<open>\<psi>(x) = exp (1/(\<parallel>x\<parallel>\<^sup>2 - 1))\<close> inside the unit ball and \<open>\<psi>(x) = 0\<close> outside it.  The profile is
-  obtained from \<open>Bump_Function.f\<close> of the AFP entry \<open>Smooth_Manifolds\<close>.  This is the kernel of
-  equations (3.3) and (3.4) of Costarelli and Spigler (Anal. Theory Appl. 29(2), 2013), and the
-  equation numbers in the comments below refer to that article.
-
-  The results are the normalization \<open>\<integral>\<rho>\<^sub>k = 1\<close>, smoothness, the support in the ball of radius
-  \<open>1/k\<close>, the \<open>L\<^sup>p\<close> contraction \<open>\<parallel>\<rho>\<^sub>k * g\<parallel>\<^sub>p \<le> \<parallel>g\<parallel>\<^sub>p\<close>, and the convergence \<open>\<rho>\<^sub>k * g \<rightarrow> g\<close> in \<open>L\<^sup>p\<close>,
-  first for continuous \<open>g\<close> with compact support and then for every \<open>L\<^sup>p\<close> function.  For a
-  function \<open>f\<close> on a bounded measurable set \<open>S\<close>, \<open>mollified_target S f k\<close> is the convolution of
-  \<open>\<rho>\<^sub>k\<close> with the extension of \<open>f\<close> by zero.  It is continuous, and it converges to \<open>f\<close> in
-  \<open>L\<^sup>p(S)\<close> (\<open>mollified_target_Lp\<close>) and to the zero extension in \<open>L\<^sup>p\<close> of the whole space
-  (\<open>mollified_target_global_Lp\<close>).  The density of continuous functions in \<open>L\<^sup>p\<close>
-  (\<^file>\<open>Lp_Density.thy\<close>) is used once, to obtain continuous comparison functions with compact
-  support.
+  The mollifier \<open>\<rho>\<^sub>k(x) = k\<^sup>d \<psi>(k x) / \<integral>\<psi>\<close> of equations (3.3) and (3.4) of Costarelli and
+  Spigler (Anal. Theory Appl. 29(2), 2013), with the profile \<open>\<psi>\<close> from \<open>Bump_Function.f\<close> of
+  \<open>Smooth_Manifolds\<close>. The results are \<open>\<integral>\<rho>\<^sub>k = 1\<close>, smoothness, support in the ball of radius
+  \<open>1/k\<close>, \<open>\<parallel>\<rho>\<^sub>k * g\<parallel>\<^sub>p \<le> \<parallel>g\<parallel>\<^sub>p\<close>, and \<open>\<rho>\<^sub>k * g \<rightarrow> g\<close> in \<open>L\<^sup>p\<close>. For \<open>f\<close> on a bounded measurable set
+  \<open>S\<close>, \<open>mollified_target S f k\<close> is continuous and converges to \<open>f\<close> in \<open>L\<^sup>p(S)\<close>.
 \<close>
 
 (* Equation (3.3): the profile, in any dimension. *)

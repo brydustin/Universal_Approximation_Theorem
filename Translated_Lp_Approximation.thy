@@ -5,12 +5,8 @@ theory Translated_Lp_Approximation
 begin
 
 text \<open>
-  Theorems 5.3 and 5.4 are stated on the normalized cube \<open>[a,b]\<^sup>d\<close>.  The paper's own domain is
-  a product of independently translated equal-length coordinate intervals -- in two dimensions
-  the square \<open>[a,b] \<times> [c,d]\<close>.  Translation is a measure isomorphism of the completed Lebesgue
-  measure, so both the \<open>L\<^sup>p\<close> error and the mollifier coefficients transport exactly; this
-  theory carries the two \<open>L\<^sup>p\<close> theorems, in their existential and their constructive forms,
-  across that transport, and specializes them to the paper's square.
+  Theorems 5.3 and 5.4 on a translated cube, which in two dimensions is the square
+  \<open>[a,b] \<times> [c,d]\<close> of the source. Translation preserves the completed Lebesgue measure.
 \<close>
 
 (* Auxiliary for Theorems 5.3-5.4 on Q: translation is measurable for completed Lebesgue measure. *)

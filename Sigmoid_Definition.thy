@@ -6,15 +6,9 @@ begin
 section \<open>Definition and Analytical Properties\<close>
 
 text \<open>
-  The logistic function is defined at an arbitrary real normed field that is also a Banach
-  space, rather than at the reals alone, so that the holomorphic extension needed for real
-  analyticity (theory Sigmoid\_Analytic) is \<^emph>\<open>this same constant\<close> read at type
-  complex, rather than a second definition.  Both real and complex inhabit that class.
-
-  Everything below is stated for real arguments, and that restriction is necessary rather
-  than bookkeeping: the identities of this section run through \<open>1 + exp x \<noteq> 0\<close>,
-  which is exactly what fails over the complex numbers at the odd multiples of i*pi -- the
-  very poles that fix the radius of analyticity at pi.
+  The logistic function, defined for every real normed field that is a Banach space, so that
+  its complex instance is the holomorphic extension used in \<open>Sigmoid_Analytic\<close>. The facts
+  below are stated for real arguments, since \<open>1 + exp z\<close> vanishes at \<open>z = i\<pi>\<close>.
 \<close>
 (* Section 6: logistic function (unnumbered). *)
 definition sigmoid :: "'a::{real_normed_field,banach} \<Rightarrow> 'a" where
@@ -26,36 +20,20 @@ lemma sigmoid_alt_def: "sigmoid (x::real) = inverse (1 + exp(-x))"
 
 subsection \<open>Range, Monotonicity, and Symmetry\<close>
 
-text \<open>Bounds\<close>
 (* Supplementary logistic-function property for Section 6; no separate paper label. *)
 lemma sigmoid_pos: "sigmoid (x::real) > 0"
   by (simp add: add_pos_pos sigmoid_def)
 
-text \<open>Prove that \(\sigma(x) < 1\) for all \(x\).\<close>
 (* Supplementary logistic-function property for Section 6; no separate paper label. *)
 lemma sigmoid_less_1: "sigmoid (x::real) < 1"
   by (simp add: add_strict_increasing sigmoid_def)
 
-text \<open>The sigmoid function \(\sigma(x)\) satisfies
-  \[
-    0 < \sigma(x) < 1
-    \quad\text{for all }x \in \mathbb{R}.
-  \]
-\<close>
+text \<open>\<open>0 < \<sigma>(x) < 1\<close>.\<close>
 (* Supplementary logistic-function property for Section 6; no separate paper label. *)
 corollary sigmoid_range: "0 < sigmoid (x::real) \<and> sigmoid x < 1"
   by (simp only: sigmoid_less_1 sigmoid_pos)
 
-text \<open>
-  Symmetry around the origin:
-  The sigmoid function \(\sigma\) satisfies
-  \[
-    \sigma(-x) = 1 - \sigma(x)
-    \quad\text{for all }x\in\mathbb{R},
-  \]
-  reflecting that negative inputs shift the output towards \(0\),
-  while positive inputs shift it towards \(1\).
-\<close>
+text \<open>\<open>\<sigma>(-x) = 1 - \<sigma>(x)\<close>.\<close>
 
 
 (* Supplementary logistic-function property for Section 6; no separate paper label. *)
@@ -157,15 +135,9 @@ lemma  sigmoid_derivative': "(sigmoid has_real_derivative (sigmoid x * (1 - sigm
 subsection \<open>Logit, Softmax, and the Tanh Connection\<close>
 
 
-text \<open>Logit (Inverse of Sigmoid):
-  The inverse of the sigmoid function, often called the logit function,
-  is defined by
-  \[
-    \sigma^{-1}(y) \;=\; \ln\!\bigl(\tfrac{y}{1 - y}\bigr),
-    \quad 0 < y < 1.
-  \]
-  This transformation converts a probability \(y\in(0,1)\) (the output of
-  the sigmoid) back into the corresponding log-odds.\<close>
+text \<open>
+  The logit function \<open>ln (y / (1 - y))\<close> on \<open>(0,1)\<close>, the inverse of \<open>\<sigma>\<close>.
+\<close>
 
 definition logit :: "real \<Rightarrow> real" where
   "logit p = (if 0 < p \<and> p < 1 then ln (p / (1 - p)) else undefined)"
@@ -196,20 +168,8 @@ qed
 subsection \<open>The Logistic Function as an Embedding of the Line into the Unit Interval\<close>
 
 text \<open>
-  The two composition laws above already say that the logistic function and the logit are
-  mutually inverse, but they say it one point at a time.  This subsection packages that
-  into the three statements a reader is likely to want, namely that
-  \[
-    \sigma \colon \mathbb{R} \longrightarrow (0,1)
-  \]
-  is a bijection, an order isomorphism, a homeomorphism, and an isomorphism of measurable
-  spaces.  Isabelle has no bundled types of order isomorphisms, homeomorphisms or
-  measurable equivalences, so each is recorded in the idiom the library actually uses:
-  \<open>bij_betw\<close>, a pair of strict-monotonicity facts, \<open>homeomorphism\<close>, and a pair of
-  measurability facts against the restricted measurable space on the open unit interval.
-  Nothing in Sections 3 to 7 needs any of this -- the approximation theorems ask only that
-  the activation be sigmoidal, bounded and Borel measurable -- so these results are here to
-  make the inverse explicit, not because a later proof consumes them.
+  \<open>\<sigma>\<close> is a bijection from \<open>\<real>\<close> onto \<open>(0,1)\<close>, an order isomorphism, a homeomorphism, and an
+  isomorphism of measurable spaces.
 \<close>
 
 (* Supplementary logistic-function property for Section 6; no separate paper label. *)
@@ -240,13 +200,7 @@ lemma strict_mono_sigmoid: "strict_mono (sigmoid :: real \<Rightarrow> real)"
 lemma sigmoid_less_iff: "sigmoid (x::real) < sigmoid y \<longleftrightarrow> x < y"
   by (simp add: strict_mono_less strict_mono_sigmoid)
 
-text \<open>
-  Topological isomorphism.  Continuity of the logit is the one ingredient that does not
-  follow from the composition laws: it is proved on the open interval, where the quotient
-  \(p/(1-p)\) is positive and the logarithm is therefore continuous.  Outside that interval
-  the logit is a constant (the value of \<open>undefined\<close>), which is what makes the
-  measurability statement below hold on the whole line.
-\<close>
+text \<open>The logit is continuous on \<open>(0,1)\<close>.\<close>
 
 (* Supplementary logistic-function property for Section 6; no separate paper label. *)
 lemma sigmoid_continuous_on: "continuous_on S (sigmoid :: real \<Rightarrow> real)"
@@ -273,8 +227,9 @@ theorem sigmoid_homeomorphism: "homeomorphism UNIV {0<..<1} sigmoid logit"
   using sigmoid_continuous_on logit_continuous_on sigmoid_bij_betw logit_bij_betw
   by (auto simp: logit_sigmoid_comp sigmoid_logit_comp bij_betw_def)
 
-text \<open>Isomorphism of measurable spaces, with the unit interval carrying the subspace
-  \(\sigma\)-algebra.\<close>
+text \<open>
+  Measurable in both directions, with the subspace \<open>\<sigma>\<close>-algebra on \<open>(0,1)\<close>.
+\<close>
 
 (* Supplementary logistic-function property for Section 6; no separate paper label. *)
 lemma sigmoid_borel_measurable: "(sigmoid :: real \<Rightarrow> real) \<in> borel_measurable borel"

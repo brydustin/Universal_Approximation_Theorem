@@ -5,18 +5,9 @@ theory Mollifier_Networks
 begin
 
 text \<open>
-  The networks the paper actually writes down.  Theorem 3.1 (\<^file>\<open>Lp_Approximation.thy\<close>)
-  and Theorem 5.3 (\<^file>\<open>Multivariate_Approximation.thy\<close>) approximate a \<^emph>\<open>continuous\<close>
-  target, and their coefficients are increments \<open>g(x\<^sub>j) - g(x\<^sub>j\<^sub>-\<^sub>1)\<close> of that target.  Composing
-  them with the mollified target of \<^file>\<open>Mollifiers_Lp/Mollifiers.thy\<close> turns those increments into the
-  explicit convolution integrals of equation (3.4): \<open>mollifier_coefficient\<close>.
-
-  The point of this theory is that the resulting statements are constructive in the
-  coefficients.  \<open>mollifier_approximation\<close> and \<open>multivariate_mollifier_approximation\<close>
-  approximate an arbitrary Lebesgue \<open>L\<^sup>p\<close> target by a network whose weights are written out as
-  integrals of that target, with no appeal to an unspecified continuous function; the
-  existential forms of Theorems 3.2 and 5.4 in \<^file>\<open>Lp_Representatives.thy\<close> follow from them
-  by instantiation.
+  The networks of equation (3.4): the networks of Theorems 3.1 and 5.3 for the mollified
+  target, whose coefficients are convolution integrals of the target
+  (\<open>mollifier_coefficient\<close>). They approximate every Lebesgue \<open>L\<^sup>p\<close> target.
 \<close>
 
 (* Coefficient formula following (3.4): difference of two convolution integrals; also the coefficient construction in Theorem 5.4. *)

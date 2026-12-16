@@ -5,54 +5,29 @@ theory Forward_Difference_Consistency
 begin
 
 text \<open>
-  Equation (4.4) of Costarelli and Spigler~\cite{CostarelliSpigler} (p.178) asserts that the
-  forward difference \<open>\<Delta>\<^sup>j\<^sub>k f\<close> of (4.2) approximates \<open>f\<^sup>(\<^sup>j\<^sup>)(x\<^sub>k)\<close> to first order in the mesh width:
-  there is a constant \<open>Ctilde\<^sub>j>0\<close>, depending only on \<open>f\<^sup>(\<^sup>j\<^sup>+\<^sup>1\<^sup>)\<close>, with
-  \<open>\<bar>\<Delta>\<^sup>j\<^sub>k f - f\<^sup>(\<^sup>j\<^sup>)(x\<^sub>k)\<bar> \<le> Ctilde\<^sub>j h\<close> for every \<open>k=0,\<dots>,N-j\<close>.  The paper introduces this with the words
-  ``it is well known that'', and gives no proof; it is nevertheless the load-bearing estimate for
-  both Theorem 4.1 and Theorem 4.2, so it has to be supplied here.
-
-  The proof needs only the mean value theorem:
-
-  \<^item> \<open>\<Delta>\<^sup>j\<^sub>k f\<close> is the \<open>j\<close>-fold iterate of the one-step difference quotient
-    \<open>D\<^sub>h g x = (g(x+h)-g(x))/h\<close> (\<open>Dh\<close> below), by a Pascal-rule induction;
-  \<^item> \<open>D\<^sub>h\<close> commutes with \<^const>\<open>deriv\<close>;
-  \<^item> \<open>D\<^sub>h g x = g'(\<eta>)\<close> for some \<open>\<eta>\<in>(x,x+h)\<close>, by the mean value theorem;
-  \<^item> whence, by induction on \<open>j\<close>, \<open>\<bar>(D\<^sub>h\<^sup>j f)(x) - f\<^sup>(\<^sup>j\<^sup>)(x)\<bar> \<le> j\<sqdot>M\<sqdot>h\<close> whenever \<open>M\<close> bounds \<open>\<bar>f\<^sup>(\<^sup>j\<^sup>+\<^sup>1\<^sup>)\<bar>\<close>,
-    giving the paper's \<open>Ctilde\<^sub>j = j\<sqdot>\<parallel>f\<^sup>(\<^sup>j\<^sup>+\<^sup>1\<^sup>)\<parallel>\<^sub>\<infinity>\<close>.
+  Estimate (4.4) of the source, which the source cites without proof:
+  \<open>\<bar>\<Delta>\<^sup>j\<^sub>k f - f\<^sup>(\<^sup>j\<^sup>)(x\<^sub>k)\<bar> \<le> j M h\<close>, where \<open>M\<close> bounds \<open>\<bar>f\<^sup>(\<^sup>j\<^sup>+\<^sup>1\<^sup>)\<bar>\<close>. The forward difference is the
+  \<open>j\<close>-th iterate of \<open>D\<^sub>h g x = (g(x+h) - g(x))/h\<close>, \<open>D\<^sub>h\<close> commutes with \<^const>\<open>deriv\<close>, and the
+  induction on \<open>j\<close> is applied to \<open>D\<^sub>h f\<close>.
 \<close>
 
 subsection \<open>The one-step difference quotient\<close>
 
-text \<open>
-  \<open>D\<^sub>h\<close> earns a definition (rather than being inlined) because the induction below has to apply
-  its own induction hypothesis to the \<^emph>\<open>function\<close> \<open>D\<^sub>h f\<close>, which \<^const>\<open>forward_diff\<close> -- tied as it
-  is to a partition list -- cannot express.
-\<close>
 definition Dh :: "real \<Rightarrow> (real \<Rightarrow> real) \<Rightarrow> real \<Rightarrow> real" where
   "Dh h g x = (g (x + h) - g x) / h"
 
 subsection \<open>The Pascal step\<close>
 
-text \<open>
-  The pure binomial identity behind (4.2)'s recurrence, isolated from all analysis: summing
-  \<open>P\<close> against row \<open>j\<close> of Pascal's triangle, once in place and once shifted by one, gives row
-  \<open>j+1\<close>.  Stated for an arbitrary real-valued \<open>P\<close> so that the analytic content can be substituted
-  in afterwards.
-\<close>
+text \<open>The binomial identity behind the recurrence of (4.2).\<close>
 (* Auxiliary for estimate (4.4) in the proof of Theorem 4.1; not separately numbered. *)
 lemma binom_pascal_sum:
   fixes P :: "nat \<Rightarrow> real" and j :: nat
   shows "(\<Sum>v\<in>{0..j}. real (j choose v) * P v) + (\<Sum>v\<in>{0..j}. real (j choose v) * P (Suc v))
            = (\<Sum>v\<in>{0..Suc j}. real (Suc j choose v) * P v)"
 proof -
-  text \<open>The shifted row-\<open>j\<close> sum, re-expressed on \<open>{0..j}\<close>: the top term drops because
-    \<open>j choose (j+1) = 0\<close>.\<close>
   have key: "(\<Sum>u\<in>{0..j}. real (j choose Suc u) * P (Suc u))
                = (\<Sum>v\<in>{0..j}. real (j choose v) * P v) - P 0"
   proof -
-    text \<open>\<open>subst\<close>, not \<open>simp add:\<close>: both split rules apply here and plain \<open>simp\<close> picks the
-      top split, leaving the bottom one unused.\<close>
     have top_zero: "real (j choose Suc j) * P (Suc j) = 0"
       by simp
     have split_bot: "(\<Sum>v\<in>{0..Suc j}. real (j choose v) * P v)
@@ -85,11 +60,7 @@ qed
 
 subsection \<open>The forward difference is an iterated difference quotient\<close>
 
-text \<open>
-  The bridge between (4.2)'s binomial sum and the iterate of \<^const>\<open>Dh\<close>.  Stated with an explicit
-  \<open>\<forall>x\<close> rather than relying on \<open>induction j arbitrary: x\<close>, which in this project has been observed
-  to desynchronise the generalised variable from the goal text.
-\<close>
+text \<open>The forward difference of (4.2) as an iterate of \<^const>\<open>Dh\<close>.\<close>
 (* Auxiliary for estimate (4.4) in the proof of Theorem 4.1; not separately numbered. *)
 lemma Dh_iterate_sum:
   fixes h :: real and g :: "real \<Rightarrow> real" and j :: nat
@@ -158,10 +129,8 @@ qed
 subsection \<open>\<open>D\<^sub>h\<close> commutes with differentiation\<close>
 
 text \<open>
-  \<open>D\<^sub>h g\<close> is differentiable exactly where \<open>g\<close> is differentiable at both \<open>t\<close> and \<open>t+h\<close>, so the
-  natural domain for \<open>D\<^sub>h g\<close> is not \<open>U\<close> but the \<^emph>\<open>shifted intersection\<close> \<open>U \<inter> (U-h)\<close>, which is again
-  open.  Only one \<open>D\<^sub>h\<close> is ever applied below, so this shrinking happens once and does not
-  compound with the order of differentiation.
+  \<open>D\<^sub>h g\<close> is differentiable where \<open>g\<close> is differentiable at \<open>t\<close> and \<open>t + h\<close>, so its domain
+  is \<open>U \<inter> (U - h)\<close>, which is open.
 \<close>
 definition Ush :: "real \<Rightarrow> real set \<Rightarrow> real set" where
   "Ush h U = U \<inter> {t. t + h \<in> U}"
@@ -187,7 +156,7 @@ proof -
     unfolding Ush_def using U_open by blast
 qed
 
-text \<open>The one-step commutation, in derivative form: \<open>(D\<^sub>h g)' = D\<^sub>h (g')\<close>.\<close>
+text \<open>\<open>(D\<^sub>h g)' = D\<^sub>h (g')\<close>.\<close>
 (* Auxiliary for estimate (4.4) in the proof of Theorem 4.1; not separately numbered. *)
 lemma Dh_has_derivative:
   fixes g g' :: "real \<Rightarrow> real" and h t :: real
@@ -218,15 +187,8 @@ lemma deriv_Dh:
   by (rule DERIV_imp_deriv[OF Dh_has_derivative[OF h_nz dt dth]])
 
 text \<open>
-  The iterated form.  The induction step rewrites \<open>deriv\<close> along the induction hypothesis using
-  \<open>deriv_cong_ev\<close>, which is legitimate precisely because \<^const>\<open>Ush\<close> is open: two functions
-  agreeing on an open neighbourhood of \<open>t\<close> have the same derivative at \<open>t\<close>.
-
-  The regularity hypothesis is the unpacked derivative chain rather than \<^const>\<open>C_k_on\<close>, because
-  that form is \<^emph>\<open>self-propagating\<close>: the chain for \<open>D\<^sub>h f\<close> on \<^const>\<open>Ush\<close> follows from the chain
-  for \<open>f\<close> on \<open>U\<close> (see \<open>Dh_iterate_error_all\<close> below), whereas re-establishing \<^const>\<open>C_k_on\<close> for
-  \<open>D\<^sub>h f\<close> would additionally require transporting every continuity obligation, none of which the
-  argument ever uses.  \<^const>\<open>C_k_on\<close> users reach this via \<open>Ck_on_derivative_chain\<close>.
+  The iterated form. The hypothesis is the chain of derivatives rather than
+  \<^const>\<open>C_k_on\<close>, because the chain for \<open>D\<^sub>h f\<close> follows from the chain for \<open>f\<close>.
 \<close>
 (* Auxiliary for estimate (4.4) in the proof of Theorem 4.1; not separately numbered. *)
 lemma higher_deriv_Dh:
@@ -306,15 +268,7 @@ qed
 subsection \<open>Equation (4.4) for general \<open>j\<close>\<close>
 
 text \<open>
-  The induction that carries the whole estimate.  The hypothesis is applied not to \<open>f\<close> but to
-  \<open>D\<^sub>h f\<close> -- on the shrunken domain \<^const>\<open>Ush\<close> -- so \<open>f\<close>, \<open>U\<close>, \<open>x\<close> and \<open>M\<close> must all be generalised
-  over.  They are carried by an explicit \<open>\<forall>\<close> rather than by \<open>induction j arbitrary: f U x M\<close>,
-  which in this project has been observed to desynchronise generalised variables from the goal
-  text.
-
-  Applying the hypothesis to \<open>D\<^sub>h f\<close> rather than to \<open>f\<close> is exactly what makes the induction work:
-  the naive version, comparing \<open>E\<^sub>j\<^sub>+\<^sub>1\<close> to \<open>E\<^sub>j\<close> directly, produces the term
-  \<open>(E\<^sub>j(x+h) - E\<^sub>j(x))/h\<close>, whose bound does not shrink with \<open>h\<close>.
+  The induction on \<open>j\<close>, applied to \<open>D\<^sub>h f\<close> on the domain \<^const>\<open>Ush\<close>.
 \<close>
 (* Auxiliary for estimate (4.4) in the proof of Theorem 4.1; not separately numbered. *)
 lemma Dh_iterate_error_all:
@@ -356,7 +310,6 @@ next
     define V where "V = Ush h U"
     have V_open: "open V" unfolding V_def by (rule Ush_open[OF U_open])
 
-    text \<open>Every point of the inner segment, and its \<open>+h\<close> shift, lies in \<open>U\<close>.\<close>
     have inU: "\<And>t. \<lbrakk>x \<le> t; t \<le> x + real j * h\<rbrakk> \<Longrightarrow> t \<in> U \<and> t + h \<in> U"
     proof -
       fix t :: real
@@ -371,7 +324,6 @@ next
     have seg_V: "{x..x + real j * h} \<subseteq> V"
       unfolding V_def Ush_def using inU by auto
 
-    text \<open>Commutation of \<open>D\<^sub>h\<close> with every derivative order the argument uses.\<close>
     have chain': "\<And>i t. i < Suc (Suc j) \<Longrightarrow> t \<in> U
                     \<Longrightarrow> ((deriv ^^ i) f has_real_derivative (deriv ^^ Suc i) f t) (at t)"
       using chain by simp
@@ -384,7 +336,6 @@ next
         using higher_deriv_Dh[OF h_nz U_open chain' mle] tV unfolding V_def by blast
     qed
 
-    text \<open>The induction hypothesis applies to \<open>D\<^sub>h f\<close> on \<open>V\<close>: first the derivative chain.\<close>
     have chain_V: "\<And>i t. \<lbrakk>i \<le> j; t \<in> V\<rbrakk>
                      \<Longrightarrow> ((deriv ^^ i) (Dh h f) has_real_derivative
                             (deriv ^^ Suc i) (Dh h f) t) (at t)"
@@ -415,7 +366,6 @@ next
         using transferred by simp
     qed
 
-    text \<open>Then the derivative bound, via the mean value theorem.\<close>
     have bnd_V: "\<And>t. \<lbrakk>x \<le> t; t \<le> x + real j * h\<rbrakk>
                    \<Longrightarrow> \<bar>(deriv ^^ Suc j) (Dh h f) t\<bar> \<le> M"
     proof -
@@ -459,9 +409,6 @@ next
     have IH_applied: "\<bar>(Dh h ^^ j) (Dh h f) x - (deriv ^^ j) (Dh h f) x\<bar> \<le> real j * M * h"
       using Suc.IH hyps by blast
 
-    text \<open>Rewriting the two halves of the triangle inequality.\<close>
-    text \<open>\<open>funpow_swap1\<close>, not \<open>funpow_Suc_right\<close>: \<open>simp\<close> normalises \<open>^^ Suc j\<close> to
-      \<open>D\<^sub>h \<circ> (D\<^sub>h ^^ j)\<close>, leaving exactly the swap as the residual goal.\<close>
     have funpow_eq: "(Dh h ^^ j) (Dh h f) x = (Dh h ^^ Suc j) f x"
       by (simp add: funpow_swap1)
     have xV: "x \<in> V" using seg_V jh_nonneg by auto
@@ -470,8 +417,6 @@ next
     have first: "\<bar>(Dh h ^^ Suc j) f x - Dh h ((deriv ^^ j) f) x\<bar> \<le> real j * M * h"
       using IH_applied unfolding funpow_eq mid .
 
-    text \<open>The second half: \<open>D\<^sub>h(f\<^sup>(\<^sup>j\<^sup>))(x) = f\<^sup>(\<^sup>j\<^sup>+\<^sup>1\<^sup>)(\<eta>)\<close> for an interior \<open>\<eta>\<close>, and \<open>f\<^sup>(\<^sup>j\<^sup>+\<^sup>1\<^sup>)\<close> moves by
-      at most \<open>M h\<close> across a step.\<close>
     have der_j: "\<And>s. \<lbrakk>x \<le> s; s \<le> x + h\<rbrakk>
                    \<Longrightarrow> ((deriv ^^ j) f has_real_derivative (deriv ^^ Suc j) f s) (at s)"
     proof -
@@ -537,7 +482,7 @@ next
   qed
 qed
 
-text \<open>The same estimate with the project's usual \<^const>\<open>C_k_on\<close> hypothesis.\<close>
+text \<open>The same estimate under \<^const>\<open>C_k_on\<close>.\<close>
 (* Auxiliary for estimate (4.4) in the proof of Theorem 4.1; not separately numbered. *)
 corollary Dh_iterate_error:
   fixes f :: "real \<Rightarrow> real" and h M x :: real and j :: nat and U :: "real set"
@@ -558,8 +503,7 @@ qed
 subsection \<open>Equation (4.4) in the paper's own notation\<close>
 
 text \<open>
-  On a uniform partition the nodes entering (4.2) are exactly the \<open>+h\<close> translates of \<open>x\<^sub>k\<close>, so
-  \<^const>\<open>forward_diff\<close> is the iterate of \<^const>\<open>Dh\<close> anchored at \<open>x\<^sub>k\<close>.
+  On a uniform partition, \<^const>\<open>forward_diff\<close> is the iterate of \<^const>\<open>Dh\<close> at \<open>x\<^sub>k\<close>.
 \<close>
 (* Auxiliary for estimate (4.4) in the proof of Theorem 4.1; not separately numbered. *)
 lemma forward_diff_eq_Dh:
@@ -607,9 +551,8 @@ proof -
 qed
 
 text \<open>
-  Equation (4.4) of the paper: \<open>\<bar>\<Delta>\<^sup>j\<^sub>k f - f\<^sup>(\<^sup>j\<^sup>)(x\<^sub>k)\<bar> \<le> Ctilde\<^sub>j h\<close> with the explicit constant
-  \<open>Ctilde\<^sub>j = j\<sqdot>M\<close>, \<open>M\<close> any bound for \<open>\<bar>f\<^sup>(\<^sup>j\<^sup>+\<^sup>1\<^sup>)\<bar>\<close> on the cell \<open>[x\<^sub>k, x\<^sub>k\<^sub>+\<^sub>j]\<close> -- so, as the paper says,
-  depending only on \<open>f\<^sup>(\<^sup>j\<^sup>+\<^sup>1\<^sup>)\<close>.  Since \<open>h=(b-a)/N\<close> this is the \<open>C\<^sub>j/N\<close> form used in Theorem 4.2.
+  Estimate (4.4) with the constant \<open>j M\<close>, where \<open>M\<close> bounds \<open>\<bar>f\<^sup>(\<^sup>j\<^sup>+\<^sup>1\<^sup>)\<bar>\<close> on
+  \<open>[x\<^sub>k, x\<^sub>k\<^sub>+\<^sub>j]\<close>.
 \<close>
 (* Equation (4.4): general-order consistency estimate. *)
 theorem forward_diff_consistency:

@@ -5,44 +5,14 @@ theory Multivariate_Approximation
 begin
 
 text \<open>
-  This theory formalizes Section 5 of Costarelli and Spigler~\cite{CostarelliSpigler}: the
-  constructive approximation theory of Sections 2-3 generalizes from functions of one
-  variable to functions of \<open>n\<close> variables, using radial basis functions \<open>\<sigma>(w\<parallel>x-p_k\<parallel>)\<close> in
-  place of \<open>\<sigma>(w(x-x_k))\<close>.  The paper states this "for simplicity... only for functions of two
-  variables, as for higher dimensions the extension is straightforward" (p.182); we do not
-  take that shortcut here and instead work directly in a general real normed vector space
-  \<open>'a\<close> (which specializes to \<open>\<real>\<^sup>n\<close> for any \<open>n\<close>, via e.g. \<open>real^('n::finite)\<close>, without ever
-  fixing \<open>n=2\<close>), so the 2-d case is never separately proved.
-
-  The paper is explicit about what this substitution buys, immediately before Theorem 5.1
-  (p.182): "note that here the function \<open>\<sigma>(\<parallel>(x,y)\<parallel>\<^sub>2)\<close> is actually a radial basis function
-  (RBF)", and Remark 5.1 (p.184) adds that the resulting sums "lead to RBF neural networks",
-  which is what distinguishes this construction from Cybenko's (where the variables are linked
-  by an inner product inside the argument of \<open>\<sigma>\<close>) and from Lenze's.  That is exactly the shape
-  of \<open>multivariate_network\<close> below: the activation is applied to a signed \<^emph>\<open>distance\<close>
-  \<open>w \<sqdot> \<chi> \<sqdot> \<parallel>z-p\<parallel>\<close> from a center \<open>p\<close>, never to an affine functional of \<open>z\<close>.  The RBF reading is
-  informal commentary in the paper, not a numbered claim, so nothing below is labelled by it;
-  it is recorded here because it is the structural reason the radial saturation lemma
-  (Lemma 5.1) replaces the one-sided Lemma 2.1.
-
-  A second consequence of the same shape: the distinguished coordinate \<open>r0\<close>, along which the
-  network takes its finite differences, is a \<^emph>\<open>parameter\<close> of every definition and theorem
-  here.  The paper's (5.1) differences in \<open>y\<close> and its Remark 5.2 (p.184) observes that the
-  transposed sum (5.3), differencing in \<open>x\<close>, works equally well.  Both are instances of the
-  results below at \<open>CARD('n) = 2\<close>, obtained by the two choices of \<open>r0\<close>; no separate development
-  is needed for (5.3).
+  Section 5 of the source on the cube \<open>[a,b]\<^sup>d\<close> for every \<open>d\<close>. A point is a vector
+  indexed by a finite type \<open>'n\<close>, and the distinguished coordinate \<open>r0\<close> is a parameter, so
+  equations (5.1) and (5.3) of the source are the two choices of \<open>r0\<close> for \<open>d = 2\<close>.
 \<close>
 
 text \<open>
-  Lemma 5.1, generalized: the saturation of Lemma 2.1 (\<open>sigmoidal_saturated\<close> in theory
-  Sigmoidal\_Functions) depends only on the scalar quantity \<open>w \<sqdot> d\<close>
-  tending to \<open>\<plusminus>\<infinity>\<close>, not on the ambient space at all.  Replacing the signed real difference
-  \<open>x - x_k\<close> by the (always nonnegative) distance
-  \<open>\<parallel>x-p_k\<parallel>\<close> merges Lemma 2.1's two hypotheses \<open>x-x_k\<ge>h\<close> / \<open>x-x_k\<le>-h\<close> into the single
-  hypothesis \<open>\<parallel>x-p_k\<parallel>\<ge>h\<close> (distance cannot be negative), giving both conclusions from a radial
-  basis function \<open>\<sigma>(\<plusminus>w\<parallel>x-p_k\<parallel>)\<close> at once -- exactly matching the paper's own Lemma 5.1
-  statement (which gives both \<open>|\<sigma>(w\<parallel>\<cdot>\<parallel>)-1|<\<epsilon>\<close> and \<open>|\<sigma>(-w\<parallel>\<cdot>\<parallel>)|<\<epsilon>\<close> under the one
-  hypothesis \<open>\<parallel>(x,y)-(x_k,y_k)\<parallel>\<ge>h\<close>).
+  Lemma 5.1 of the source, in a real normed vector space: the one hypothesis
+  \<open>\<parallel>x - p\<parallel> \<ge> h\<close> gives both saturation bounds.
 \<close>
 (* Lemma 5.1: radial saturation, generalized to normed vector spaces. *)
 lemma sigmoidal_uniform_approximation_dist:
@@ -72,33 +42,12 @@ proof -
 qed
 
 text \<open>
-  Theorem 5.1, generalized to \<open>n\<close> dimensions (not just 2, per the paper's own remark that it
-  restricts to \<open>n=2\<close> purely "for simplicity").  Points of \<open>\<real>\<^sup>n\<close> are represented as
-  \<open>real^('n::finite)\<close> (so \<open>n = CARD('n)\<close>), the standard Isabelle/HOL-Analysis representation
-  of Euclidean \<open>n\<close>-space.  Rather than the paper's own device of treating the last coordinate
-  \<open>y\<close> specially by writing it as a separate argument (forced on them by fixing \<open>n=2\<close>), we fix
-  \<open>r0 :: 'n\<close> as an arbitrary \<^emph>\<open>distinguished\<close> coordinate once and for all: the network
-  telescopes \<open>f\<close>'s finite differences along direction \<open>r0\<close>, while every other coordinate
-  \<open>r \<noteq> r0\<close> is held within one grid cell, exactly mirroring \<open>y\<close> vs. \<open>x\<close> in the paper's own
-  \<open>\<chi>_ij\<close> for arbitrary \<open>n\<close> without singling out two axes by name.
-\<close>
-
-text \<open>
-  A grid point in a \<open>k\<close>-indexed "column" (one grid cell per coordinate \<open>r \<noteq> r0\<close>, fixed by the
-  multi-index \<open>k\<close>), at height \<open>j\<close> along the distinguished coordinate \<open>r0\<close>: the midpoint of
-  cell \<open>k r\<close> in every other coordinate, and the midpoint of cell \<open>j\<close> in coordinate \<open>r0\<close> --
-  generalizing the paper's node \<open>(t\<^sub>x\<^sub>i, t\<^sub>y\<^sub>j})\<close> (5.1).  As throughout this development, \<open>k\<close> and
-  \<open>j\<close> are the paper's own unshifted indices (\<open>1,\<dots>,N\<close>, or \<open>0\<close> for the boundary term), while
-  \<open>xs\<close> (as produced by \<open>unif_part\<close>) is offset by one from them, so every lookup into \<open>xs\<close> below
-  uses \<open>k r\<close>/\<open>k r + 1\<close> or \<open>j\<close>/\<open>j+1\<close> rather than \<open>k r - 1\<close>/\<open>k r\<close> or \<open>j-1\<close>/\<open>j\<close> -- exactly the
-  same convention theory Derivative\_Approximation's \<open>Gj_network\<close> uses for its own
-  \<open>xs!(k+1)\<close>/\<open>xs!k\<close>.
+  The node of cell \<open>k r\<close> in each coordinate \<open>r \<noteq> r0\<close> and of cell \<open>j\<close> in \<open>r0\<close>.
+  The list \<open>xs = unif_part a b N\<close> is offset by one from the source's indices.
 \<close>
 text \<open>
-  The auxiliary geometry function \<open>grid_point\<close> uses midpoints at positive heights.
-  Its height-zero case is a domain-contained auxiliary anchor, retained for older geometry
-  lemmas. It is not a function-sampling point of equation (5.1). Function values are
-  always evaluated at \<open>sample_point\<close>; the boundary radial center is \<open>sigma_anchor\<close>.
+  Samples of \<open>f\<close> are taken at \<open>sample_point\<close>, and the radial centre of the boundary term
+  is \<open>sigma_anchor\<close>.
 \<close>
 definition grid_point :: "'n::finite \<Rightarrow> real list \<Rightarrow> ('n \<Rightarrow> nat) \<Rightarrow> nat \<Rightarrow> (real, 'n) vec" where
   "grid_point r0 xs k j =
@@ -112,10 +61,8 @@ lemma grid_point_other:
   unfolding grid_point_def using assms by simp
 
 text \<open>
-  Equation (5.1) has two different sets of points: endpoint samples for the coefficients,
-  and midpoint radial centers for the activation arguments. At height zero, the sample
-  lies on the boundary, whereas the radial center lies outside the box. Keeping these
-  separate is necessary both for paper fidelity and for the saturation-distance bound.
+  Equation (5.1) samples \<open>f\<close> at the endpoints of the cells and centres the activations at
+  their midpoints. At height zero the centre lies outside the cube.
 \<close>
 (* Equation (5.1): endpoint samples (x_i,y_j), distinct from midpoint radial centers. *)
 definition sample_point :: "'n::finite \<Rightarrow> real list \<Rightarrow> ('n \<Rightarrow> nat) \<Rightarrow> nat \<Rightarrow> (real, 'n) vec" where
@@ -149,55 +96,30 @@ proof
 qed
 
 text \<open>
-  \<open>z\<close> lies in column \<open>k\<close>: every coordinate \<open>r \<noteq> r0\<close> of \<open>z\<close> falls in the \<open>k r\<close>-th grid cell
-  of that axis, using \<^const>\<open>in_cell\<close> (\<open>Partition_Facts.thy\<close>) -- half-open, \<open>(xs!(k r),xs!(k r+1)]\<close>,
-  except the first cell \<open>[xs!1,xs!2]\<close> -- exactly matching the paper's own \<open>\<chi>_{ij}\<close> convention
-  (\<open>x\<in>(x_{i-1},x_i]\<close> for \<open>i\<ge>2\<close>, \<open>x\<in>[x_0,x_1]\<close> for \<open>i=1\<close>). UNIQUE per point (\<open>in_cell_unique\<close>),
-  unlike an earlier closed-cell version of this definition: Theorem 5.1's own \<open>H_1\<close> argument
-  needs that every column OTHER than the active one has \<open>column_sign\<close> forced to \<open>-1\<close>
-  (\<open>column_sign_other_neg\<close> below) -- which requires a point to belong to at most one column,
-  not just at least one (closed cells, allowing shared-boundary double-membership, would let an
-  "other" column's sign spuriously come out \<open>+1\<close> at exactly such a boundary point, breaking the
-  paper's own \<open>H_1\<close> estimate there). Named separately from \<open>column_sign\<close> below since the proof
-  of Theorem 5.1 will repeatedly need to know \<^emph>\<open>which\<close> column (if any) a point lies in, not
-  just the resulting \<open>\<plusminus>1\<close> sign.
+  The point \<open>z\<close> lies in column \<open>k\<close>. The cells are half-open, as in the source, so a
+  point lies in exactly one column (\<open>in_cell_unique\<close>).
 \<close>
 definition in_column :: "'n::finite \<Rightarrow> real list \<Rightarrow> ('n \<Rightarrow> nat) \<Rightarrow> (real, 'n) vec \<Rightarrow> bool" where
   "in_column r0 xs k z \<longleftrightarrow> (\<forall>r. r \<noteq> r0 \<longrightarrow> in_cell xs (k r) (z $ r))"
 
 text \<open>
-  The sign selector generalizing \<open>\<chi>_ij\<close> of (5.1): \<open>+1\<close> exactly when \<open>z\<close> lies in column \<open>k\<close>
-  \<^emph>\<open>and\<close> is past height \<open>j\<close> (i.e. \<open>z$r0 \<ge> y_j = xs!(j+1)\<close>) along \<open>r0\<close>; \<open>-1\<close> otherwise.
+  The sign \<open>\<chi>\<close> of (5.1): \<open>+1\<close> if \<open>z\<close> lies in column \<open>k\<close> and \<open>z$r0 \<ge> xs!(j+1)\<close>,
+  and \<open>-1\<close> otherwise.
 \<close>
 definition column_sign :: "'n::finite \<Rightarrow> real list \<Rightarrow> ('n \<Rightarrow> nat) \<Rightarrow> nat \<Rightarrow> (real, 'n) vec \<Rightarrow> real" where
   "column_sign r0 xs k j z =
      (if in_column r0 xs k z \<and> z $ r0 \<ge> xs ! (j + 1) then 1 else -1)"
 
 text \<open>
-  The multi-indices ranging over the \<open>N\<^sup>n\<^sup>-\<^sup>1\<close> columns: functions assigning a grid cell
-  \<open>k r \<in> {1..N}\<close> to every coordinate \<open>r \<noteq> r0\<close> (the value at \<open>r0\<close> itself is never read by
-  \<^const>\<open>grid_point\<close> or \<^const>\<open>column_sign\<close>, so it is left unconstrained by using \<open>Pi\<^sub>E\<close> on
-  the index set \<open>{r. r \<noteq> r0}\<close> rather than on all of \<open>'n\<close>: this is what keeps the column count
-  at \<open>N\<^sup>n\<^sup>-\<^sup>1\<close> instead of \<open>N\<^sup>n\<close>).
+  The \<open>N\<^sup>d\<^sup>-\<^sup>1\<close> columns: a cell in \<open>{1..N}\<close> for each coordinate other than \<open>r0\<close>.
 \<close>
 definition column_index :: "'n::finite \<Rightarrow> nat \<Rightarrow> ('n \<Rightarrow> nat) set" where
   "column_index r0 N = Pi\<^sub>E {r. r \<noteq> r0} (\<lambda>_. {1..N})"
 
-text \<open>
-  \<open>column_index\<close> is finite (it has exactly \<open>N\<^sup>n\<^sup>-\<^sup>1\<close> elements, since \<open>{r. r \<noteq> r0}\<close> has
-  \<open>CARD('n)-1\<close> elements), which is what makes the two sums defining the network below
-  genuine finite sums.
-\<close>
 (* Auxiliary for Theorems 5.1-5.4; not separately numbered. *)
 lemma finite_column_index: "finite (column_index r0 N)"
   unfolding column_index_def by (intro finite_PiE) auto
 
-text \<open>
-  Two different columns must differ at SOME coordinate \<open>r\<noteq>r0\<close> -- the witness \<open>H_1\<close>'s
-  "other column" argument needs to invoke \<open>column_sign_other_neg\<close>/\<open>z_far_from_other_column\<close>
-  at a concrete \<open>r\<close>, extracted here from mere function inequality via \<open>column_index\<close>'s own
-  \<open>Pi\<^sub>E\<close>/extensionality.
-\<close>
 (* Auxiliary for Theorems 5.1-5.4; not separately numbered. *)
 lemma column_index_neq_witness:
   fixes r0 :: "'n::finite" and N :: nat and k k' :: "'n \<Rightarrow> nat"
@@ -217,16 +139,7 @@ proof (rule ccontr)
   then show False using k_neq by simp
 qed
 
-text \<open>
-  The mechanism the paper's own \<open>H_1\<close> estimate (p.183-184) relies on: for a column \<open>k'\<close> OTHER
-  than the one \<open>z\<close> actually lies in, \<open>column_sign\<close> is forced to \<open>-1\<close> REGARDLESS of height or
-  of \<open>z$r0\<close> -- exactly matching how the paper's own \<open>\<chi>_{ij}(x,y)\<close>, for \<open>i\<close> other than the
-  (unique, half-open-cell) active column, is \<open>-1\<close> unconditionally, no matter \<open>y\<close>. This is
-  precisely where uniqueness of \<open>in_column\<close> (via \<open>in_cell\<close>'s half-open convention) is
-  load-bearing: with the earlier closed-cell version, a point \<open>z\<close> on a shared cell boundary
-  could satisfy \<open>in_column\<close> for TWO different columns at once, and this lemma -- hence the
-  paper's own \<open>H_1\<close> bound on every "other column" term -- would fail exactly there.
-\<close>
+text \<open>In a column other than that of \<open>z\<close>, every sign is \<open>-1\<close>.\<close>
 (* Auxiliary for Theorems 5.1-5.4; not separately numbered. *)
 lemma column_sign_other_neg:
   fixes a b :: real and N :: nat and h :: real and xs :: "real list"
@@ -257,12 +170,7 @@ proof -
     unfolding column_sign_def by simp
 qed
 
-text \<open>
-  The network \<open>G_Nf\<close> (the paper's own notation decorates this \<open>G\<close> with a tilde) of (5.1),
-  for arbitrary dimension \<open>n = CARD('n)\<close>: a finite difference
-  of \<open>f\<close> along \<open>r0\<close>, for every column \<open>k\<close> and height \<open>j\<close>, weighted by a radial basis function
-  centred at \<open>grid_point r0 xs k j\<close> with the directional sign \<open>column_sign r0 xs k j\<close>.
-\<close>
+text \<open>The operator (5.1), for \<open>d = CARD('n)\<close>.\<close>
 (* Equation (5.1): endpoint coefficients with separate midpoint radial centers. *)
 definition multivariate_network ::
   "(real \<Rightarrow> real) \<Rightarrow> ((real, 'n::finite) vec \<Rightarrow> real) \<Rightarrow> 'n \<Rightarrow> real list \<Rightarrow> nat \<Rightarrow> real \<Rightarrow>
@@ -274,14 +182,6 @@ definition multivariate_network ::
    + (\<Sum>k \<in> column_index r0 N.
         f (sample_point r0 xs k 0) * \<sigma> (w * column_sign r0 xs k 0 z * norm (z - sigma_anchor r0 xs k 0)))"
 
-text \<open>
-  Every point of the box \<open>[a,b]\<close> (in every coordinate) lies in \<^emph>\<open>some\<close> column: the
-  n-dimensional analogue of \<open>exists_containing_interval\<close> (theory \<open>Partition_Facts\<close>),
-  obtained by choosing a containing cell independently in each coordinate \<open>r \<noteq> r0\<close> (via the
-  \<open>choice\<close> rule) and bundling the choices into a single multi-index.  This is the fact
-  Theorem 5.1's proof will use to locate the "active" column for a given evaluation point,
-  exactly as \<open>exists_containing_interval\<close> locates the active subinterval in Theorem 2.1.
-\<close>
 (* Auxiliary for Theorems 5.1-5.4; not separately numbered. *)
 lemma exists_column:
   fixes a b :: real and N :: nat and h :: real and xs :: "real list"
@@ -314,12 +214,6 @@ proof -
     using k_mem by blast
 qed
 
-text \<open>
-  The companion fact for the distinguished coordinate \<open>r0\<close> itself, which \<open>exists_column\<close>
-  does not cover (it only locates the other \<open>n-1\<close> coordinates): \<open>z$r0\<close> lies in some height
-  cell \<open>j\<close>, directly from \<open>exists_containing_interval\<close> applied to the single real number
-  \<open>z$r0\<close>.
-\<close>
 (* Auxiliary for Theorems 5.1-5.4; not separately numbered. *)
 lemma exists_height:
   fixes a b :: real and N :: nat and h :: real and xs :: "real list"
@@ -330,10 +224,6 @@ lemma exists_height:
   shows "\<exists>j. j \<in> {1..N} \<and> z $ r0 \<in> {xs ! j .. xs ! (j + 1)}"
   using exists_containing_interval[OF a_lt_b N_pos h_def xs_def, of "z $ r0"] assms by blast
 
-text \<open>
-  Combining the two: every point of the box lies in some column \<open>k\<close> \<^emph>\<open>and\<close> some height \<open>j\<close>
-  at once.
-\<close>
 (* Auxiliary for Theorems 5.1-5.4; not separately numbered. *)
 lemma exists_column_and_height:
   fixes a b :: real and N :: nat and h :: real and xs :: "real list"
@@ -352,16 +242,7 @@ proof -
     by blast
 qed
 
-text \<open>
-  The first building block of Theorem 5.1's own \<open>H_2\<close> estimate (paper p.184, the local proxy
-  \<open>L_{k\<mu>}\<close> "if \<open>\<mu>\<ge>2\<close>": \<open>L_{k\<mu>}(x,y):=\<Sum>_{j=1}^{\<mu>-1}(f(x_k,y_j)-f(x_k,y_{j-1}))+f(x_k,y_0)+
-  (f(x_k,y_\<mu>)-f(x_k,y_{\<mu>-1}))\<sigma>(\<dots>)\<close>), generalized to an arbitrary distinguished coordinate
-  \<open>r0\<close> and column \<open>k\<close>: the raw telescoping sum \<open>\<Sum>_{j=1}^{m}(f(gp_j)-f(gp_{j-1}))+f(gp_0)\<close>
-  along \<open>r0\<close> (with every other coordinate held fixed at column \<open>k\<close>) collapses to \<open>f(gp_m)\<close>,
-  exactly the identity the paper's own printed \<open>L_{k\<mu>}\<close> uses implicitly (via "\<open>=f(x_k,y_{\<mu>-1})\<close>",
-  p.185, just above (5.2)) -- proved directly by induction, since it holds for any real-valued
-  function of the grid point, not just \<open>f\<close> itself.
-\<close>
+text \<open>The coefficients along a column telescope.\<close>
 (* Auxiliary for Theorems 5.1-5.4; not separately numbered. *)
 lemma sample_point_telescope:
   fixes r0 :: "'n::finite" and xs :: "real list" and k :: "'n \<Rightarrow> nat"
@@ -385,9 +266,8 @@ next
 qed
 
 text \<open>
-  The local proxy \<open>L_{k\<mu>}\<close>, generalized: matches the paper's own single closed formula (which
-  reduces to the same expression for \<open>\<mu>=1\<close> and \<open>\<mu>\<ge>2\<close>, "(5.2) holds also in case \<open>\<mu>=1\<close>",
-  p.185) -- an active \<open>\<sigma>\<close>-step from the anchor at height \<open>j-1\<close> to the value at height \<open>j\<close>.
+  The local term \<open>L\<^sub>k\<^sub>\<mu>\<close> of the source (p. 185): one unsaturated step from height
+  \<open>j - 1\<close> to height \<open>j\<close>.
 \<close>
 (* Auxiliary for Theorem 5.1: endpoint samples belong to the approximation box. *)
 lemma sample_point_in_box:
@@ -478,10 +358,8 @@ definition local_proxy :: "'n::finite \<Rightarrow> real list \<Rightarrow> ('n 
        * \<sigma> (w * column_sign r0 xs k j z * norm (z - grid_point r0 xs k j))"
 
 text \<open>
-  Theorem 5.1's local-proxy estimate (5.2): endpoint samples in one cell are close to
-  the target point. We use the dimension-independent estimate \<open>norm v \<le> \<Sum>r. \<bar>v$r\<bar>\<close>,
-  giving the sufficient mesh condition \<open>h * real CARD('n) < \<delta>\<close>.
-  This is a proof-side choice of mesh, not an additional assumption on the target.
+  Estimate (5.2) of the source for the local term. The mesh condition is
+  \<open>h * CARD('n) < \<delta>\<close>.
 \<close>
 (* Auxiliary for Theorems 5.1-5.4; not separately numbered. *)
 lemma multivariate_H2_bound:
@@ -518,7 +396,6 @@ proof -
     unfolding S_def using bounded_sigmoidal unfolding bounded_function_bdd_above
     by (meson UNIV_I cSUP_upper2 order_refl)
 
-  text \<open>Anchor term: \<open>|f(gp(j-1))-f(z)|<\<eta>\<close>, via \<open>z_to_sample_dist_bound\<close> and \<open>f_cont\<close>.\<close>
   have anchor_dist: "norm (z - sample_point r0 xs k (j - 1)) < \<delta>"
   proof -
     have "norm (z - sample_point r0 xs k (j - 1)) \<le> h * real CARD('n)"
@@ -532,7 +409,6 @@ proof -
   have anchor_bound: "\<bar>f (sample_point r0 xs k (j - 1)) - f z\<bar> < \<eta>"
     using f_cont[OF gp_jm1_box z_in_box] anchor_dist by (simp add: norm_minus_commute)
 
-  text \<open>Active-step term: \<open>|f(gp j)-f(gp(j-1))|<\<eta>\<close>, via \<open>sample_point_step\<close>.\<close>
   have j_range01: "j \<in> {0..N}" using j_range by auto
   have gp_j_box: "\<forall>r. sample_point r0 xs k j $ r \<in> {a..b}"
     using sample_point_in_box[OF a_lt_b N_pos h_def xs_def j_range01 k_range] .
@@ -545,7 +421,6 @@ proof -
   have step_bound: "\<bar>f (sample_point r0 xs k j) - f (sample_point r0 xs k (j - 1))\<bar> < \<eta>"
     using f_cont[OF gp_j_box gp_jm1_box] step_dist by simp
 
-  text \<open>Combine.\<close>
   have "\<bar>local_proxy r0 xs k j \<sigma> f w z - f z\<bar>
       \<le> \<bar>f (sample_point r0 xs k (j - 1)) - f z\<bar>
         + \<bar>f (sample_point r0 xs k j) - f (sample_point r0 xs k (j - 1))\<bar>
@@ -581,12 +456,7 @@ proof -
   finally show ?thesis.
 qed
 
-text \<open>
-  Deriving \<open>multivariate_H2_bound\<close>'s uniform-continuity hypothesis from the paper's own weaker
-  \<open>f\<in>C(Q)\<close>: the box \<open>Q={z. \<forall>r. z$r\<in>[a,b]}\<close> is compact (closed as an intersection of preimages
-  of \<open>[a,b]\<close> under the continuous coordinate projections, bounded coordinatewise), so \<open>continuous_on Q f\<close> already gives uniform continuity there,
-  exactly as \<open>uniform_continuity_interval\<close> does for the 1-d case.
-\<close>
+text \<open>The cube is compact, so a continuous \<open>f\<close> is uniformly continuous on it.\<close>
 (* Auxiliary for Theorems 5.1-5.4; not separately numbered. *)
 lemma box_compact:
   fixes a b :: real
@@ -664,11 +534,6 @@ proof -
   qed
 qed
 
-text \<open>
-  \<open>f\<close> is bounded on the box, needed for \<open>H_1\<close>'s own \<open>f_bound\<close> hypothesis (\<open>multivariate_network_H1_bound\<close>):
-  a continuous real-valued function on a compact set has a bounded, compact image
-  (\<open>compact_continuous_image\<close>, \<open>compact_imp_bounded\<close>), giving an explicit sup bound \<open>M\<close>.
-\<close>
 (* Auxiliary for Theorems 5.1-5.4; not separately numbered. *)
 lemma f_bounded_on_box:
   fixes a b :: real and f :: "(real, 'n::finite) vec \<Rightarrow> real"
@@ -690,14 +555,7 @@ proof -
 qed
 
 text \<open>
-  The first building block for \<open>H_1\<close> (paper p.184-185): every grid point outside the active
-  column \<open>k\<close> is at distance at least \<open>h/2\<close> from \<open>z\<close> -- the "different column" half of the
-  paper's own uniform distance claim (p.185, just before (5.2), for every node other than the
-  one active node). Realized via a SINGLE differing coordinate: if column \<open>k'\<close> disagrees with
-  the active column \<open>k\<close> at some axis other than \<open>r0\<close>, the distance in that one coordinate
-  alone is already \<open>\<ge>h/2\<close> (adjacent cells' midpoints are \<open>h\<close> apart, and \<open>z\<close> can be at most
-  \<open>h/2\<close> from its own cell's near boundary), which lower-bounds the full Euclidean norm via
-  \<open>component_le_norm_cart\<close>. Holds for every height \<open>j'\<close> in that other column, uniformly.
+  Nodes outside the column of \<open>z\<close> are at distance at least \<open>h/2\<close> from \<open>z\<close>.
 \<close>
 (* Auxiliary for Theorems 5.1-5.4; not separately numbered. *)
 lemma z_far_from_other_column:
@@ -754,13 +612,7 @@ proof -
     using component_le_norm_cart[of "z - grid_point r0 xs k' j'" r] by linarith
 qed
 
-text \<open>
-  The \<open>sigma_anchor\<close> analogue of \<open>z_far_from_other_column\<close>, needed for the boundary term
-  (height \<open>0\<close>) of \<^const>\<open>multivariate_network\<close>'s "other column" sum: since \<open>sigma_anchor\<close> and
-  \<^const>\<open>grid_point\<close> agree on every coordinate \<open>r\<noteq>r0\<close> (both are the plain cell-\<open>k' r\<close> midpoint
-  there -- only the \<open>r0\<close>-coordinate at height \<open>0\<close> differs), the exact same single-coordinate
-  argument applies verbatim.
-\<close>
+text \<open>The same bound for the centres \<open>sigma_anchor\<close>.\<close>
 (* Auxiliary for Theorems 5.1-5.4; not separately numbered. *)
 lemma sigma_anchor_far_from_other_column:
   fixes a b :: real and N :: nat and h :: real and xs :: "real list"
@@ -817,15 +669,8 @@ proof -
 qed
 
 text \<open>
-  The companion fact for \<open>H_1\<close>: within the SAME column \<open>k\<close>, every \<open>\<sigma>\<close>-anchor at a height
-  \<open>j'\<close> other than the active height \<open>j\<close> is also at distance \<open>\<ge>h/2\<close> from \<open>z\<close> -- the "same
-  column, different height" half of the paper's own uniform distance claim (p.185, just before
-  (5.2)). Unlike \<open>z_far_from_other_column\<close>, this needs \<open>sigma_anchor\<close> rather than
-  \<open>grid_point\<close>: at \<open>j'=0\<close> the anchor is the deliberately out-of-domain phantom midpoint, whose
-  whole purpose is to keep this distance guarantee \<open>\<ge>h/2\<close> even when \<open>z\<close> sits at the domain
-  boundary \<open>xs!1\<close> (see \<open>sigma_anchor\<close>'s own comment above). Since both \<open>z\<close> and every
-  \<open>sigma_anchor\<close> at column \<open>k\<close> agree on every coordinate \<open>r\<noteq>r0\<close>, the whole distance lives in
-  the single \<open>r0\<close>-coordinate.
+  In the column of \<open>z\<close>, the centres at heights other than the active one are at distance
+  at least \<open>h/2\<close> from \<open>z\<close>.
 \<close>
 (* Auxiliary for Theorems 5.1-5.4; not separately numbered. *)
 lemma z_far_same_column_diff_height:
@@ -873,16 +718,8 @@ proof -
 qed
 
 text \<open>
-  The saturation bound \<open>H_1\<close> needs at every inactive node: for \<open>w\<close> large enough, \<open>\<sigma>\<close> evaluated
-  at \<open>w\<sqdot>s\<sqdot>\<parallel>z-q\<parallel>\<close> is within \<open>\<epsilon>\<close> of its "target" value, \<open>1\<close> when the sign \<open>s=1\<close> and \<open>0\<close> when
-  \<open>s=-1\<close> -- matching exactly the two values \<^const>\<open>column_sign\<close> ever takes,
-  so this composes directly with it and with the two distance lemmas
-  above (\<open>z_far_from_other_column\<close>/\<open>z_far_same_column_diff_height\<close>, both concluding
-  \<open>\<parallel>z-\<dots>\<parallel>\<ge>h/2\<close>) at every call site. Like
-  \<open>sigmoidal_uniform_approximation_dist\<close> it follows from \<open>sigmoidal_saturated\<close>, here
-  for a single point \<open>q\<close> and an explicit \<open>\<plusminus>1\<close> sign \<open>s\<close> rather
-  than a node index \<open>k\<close>, since \<open>H_1\<close>'s nodes range over both \<^const>\<open>grid_point\<close> and
-  \<^const>\<open>sigma_anchor\<close> rather than a single fixed list.
+  Saturation at the inactive nodes: for large \<open>w\<close>, \<open>\<sigma>(w s \<parallel>z - q\<parallel>)\<close> is within
+  \<open>\<epsilon>\<close> of \<open>1\<close> if \<open>s = 1\<close> and of \<open>0\<close> if \<open>s = -1\<close>, when \<open>\<parallel>z - q\<parallel> \<ge> h\<close>.
 \<close>
 (* Auxiliary for Theorems 5.1-5.4; not separately numbered. *)
 lemma sigma_inactive_node_bound:
@@ -919,23 +756,9 @@ proof -
 qed
 
 text \<open>
-  The full "other column" sum bound for \<open>H_1\<close> (p.183-184's first two printed sums, the double
-  and single sums over \<open>i\<noteq>k\<close>):
-  assuming \<open>f\<close> is bounded by \<open>M\<close> everywhere (true for any \<open>f\<in>C(Q)\<close> on the compact box, via
-  \<open>box_compact\<close>), every term of both the main double sum and the boundary sum is a
-  product of a coefficient bounded by \<open>2M\<close> (a difference of two \<open>f\<close>-values, or \<open>M\<close> for the
-  single boundary value) and a \<open>\<sigma>\<close>-factor bounded by \<open>\<epsilon>\<close> (\<open>sigma_inactive_node_bound\<close>), summed over at most \<open>card(column_index r0 N)\<close> columns and \<open>N\<close> heights.
-\<close>
-text \<open>
-  This lemma and its siblings (\<open>multivariate_network_same_column_bound\<close>,
-  \<open>multivariate_network_H1_bound\<close>) take the \<open>\<sigma>\<close>-saturation fact \<open>step0\<close> (for a FIXED \<open>w\<close>) as
-  an explicit hypothesis, rather than internally deriving an \<open>\<exists>\<omega>>0. \<forall>w\<ge>\<omega>.\<dots>\<close> wrapper via
-  \<open>sigma_inactive_node_bound\<close>. This is not merely equivalent to the old shape: it is what lets
-  the eventual Theorem 5.1 assembly pick ONE \<open>w\<close> before quantifying over \<open>z\<close> (matching the
-  paper's own uniform-approximation claim), since \<open>\<omega>\<close> (hence \<open>step0\<close>) depends only on \<open>\<sigma>\<close>,
-  \<open>\<epsilon>\<close>, \<open>h\<close> -- never on \<open>z\<close>/\<open>k\<close>/\<open>j\<close> -- and can therefore be obtained ONCE at the top level and
-  reused for every \<open>z\<close>, rather than re-derived (via a fresh, not provably-identical Hilbert-choice
-  witness) inside each per-\<open>z\<close> lemma invocation.
+  The columns other than that of \<open>z\<close> contribute at most a multiple of \<open>M\<epsilon>\<close>. The
+  saturation bound \<open>step0\<close> is a hypothesis for one fixed \<open>w\<close>, so that the same \<open>w\<close> serves
+  every \<open>z\<close>.
 \<close>
 (* Auxiliary for Theorems 5.1-5.4; not separately numbered. *)
 lemma multivariate_network_other_columns_bound:
@@ -967,7 +790,6 @@ proof -
   have M_nonneg: "M \<ge> 0" using f_bound[OF z_in_box] by simp
   have fin: "finite (column_index r0 N)"
       using finite_column_index .
-    text \<open>Per-term bound, main double sum.\<close>
     have main_term_bound: "\<And>k' j'. k' \<in> column_index r0 N \<Longrightarrow> k' \<noteq> k \<Longrightarrow> j' \<in> {1..N} \<Longrightarrow>
         \<bar>(f (sample_point r0 xs k' j') - f (sample_point r0 xs k' (j' - 1)))
            * \<sigma> (w * column_sign r0 xs k' j' z * norm (z - grid_point r0 xs k' j'))\<bar> \<le> Df * \<epsilon>"
@@ -1004,7 +826,6 @@ proof -
       finally show "\<bar>(f (sample_point r0 xs k' j') - f (sample_point r0 xs k' (j' - 1)))
            * \<sigma> (w * column_sign r0 xs k' j' z * norm (z - grid_point r0 xs k' j'))\<bar> \<le> Df * \<epsilon>" .
     qed
-    text \<open>Per-term bound, boundary sum.\<close>
     have boundary_term_bound: "\<And>k'. k' \<in> column_index r0 N \<Longrightarrow> k' \<noteq> k \<Longrightarrow>
         \<bar>f (sample_point r0 xs k' 0) * \<sigma> (w * column_sign r0 xs k' 0 z * norm (z - sigma_anchor r0 xs k' 0))\<bar>
           \<le> M * \<epsilon>"
@@ -1037,7 +858,6 @@ proof -
       finally show "\<bar>f (sample_point r0 xs k' 0) * \<sigma> (w * column_sign r0 xs k' 0 z * norm (z - sigma_anchor r0 xs k' 0))\<bar>
           \<le> M * \<epsilon>" .
     qed
-    text \<open>Assemble via the triangle inequality and \<open>sum_mono\<close>.\<close>
     have main_sum_bound: "\<bar>\<Sum>k' \<in> column_index r0 N - {k}. \<Sum>j' \<in> {1..N}.
         (f (sample_point r0 xs k' j') - f (sample_point r0 xs k' (j' - 1)))
           * \<sigma> (w * column_sign r0 xs k' j' z * norm (z - grid_point r0 xs k' j'))\<bar>
@@ -1094,15 +914,7 @@ proof -
     then show ?thesis .
 qed
 
-text \<open>
-  The same-column telescoping identity.  \<^const>\<open>local_proxy\<close> has only one active
-  \<open>\<sigma>\<close>-step, and \<open>sample_point_telescope\<close> handles height \<open>0\<close> uniformly. The \<open>f\<close>-coefficients always use \<^const>\<open>grid_point\<close> (matching
-  \<^const>\<open>multivariate_network\<close>'s own literal syntax, height \<open>0\<close> included -- \<^const>\<open>sigma_anchor\<close>
-  is never the point \<open>f\<close> is evaluated at); only the \<open>\<sigma>\<close>-distance argument at height \<open>0\<close> uses
-  \<^const>\<open>sigma_anchor\<close> (elsewhere the two coincide, \<open>sigma_anchor_eq_grid_point\<close>, but writing
-  \<^const>\<open>grid_point\<close> in the distance argument for \<open>j'\<ge>1\<close> keeps this an EXACT statement of
-  \<^const>\<open>multivariate_network\<close>'s own main-sum term, not merely an equal one).
-\<close>
+text \<open>The coefficients of the column of \<open>z\<close> telescope to the local term.\<close>
 (* Auxiliary for Theorems 5.1-5.4; not separately numbered. *)
 lemma multivariate_network_column_telescoping:
   fixes r0 :: "'n::finite" and k :: "'n \<Rightarrow> nat" and j :: nat and z :: "(real, 'n) vec"
@@ -1125,10 +937,8 @@ proof -
   define trm where "trm = (\<lambda>j'. (Df j' - Df (j' - 1))
                                      * \<sigma> (w * column_sign r0 xs k j' z * norm (z - grid_point r0 xs k j')))"
   have j_pos: "j \<ge> 1" and j_leq: "j \<le> N" using j_range by auto
-  text \<open>Telescoping: the raw sum up to \<open>j-1\<close>, plus \<open>Df 0\<close>, collapses to \<open>Df(j-1)\<close>.\<close>
   have telescope: "(\<Sum>j' = 1..j - 1. Df j' - Df (j' - 1)) + Df 0 = Df (j - 1)"
     unfolding Df_def using sample_point_telescope by simp
-  text \<open>Split \<open>{1..N}\<close> into \<open>{1..j-1}\<close>, \<open>{j}\<close>, \<open>{j+1..N}\<close>.\<close>
   have split1: "{1..N} = {1..j - 1} \<union> {j..N}"
     using j_pos j_leq by auto
   have disjoint1: "{1..j - 1} \<inter> {j..N} = {}"
@@ -1164,9 +974,7 @@ proof -
 qed
 
 text \<open>
-  Unlike \<open>column_sign_other_neg\<close> (always \<open>-1\<close> for a different column), within the SAME column
-  \<open>column_sign\<close> at a height \<open>j'\<close> below the active height \<open>j\<close> is always \<open>+1\<close> -- exactly the
-  telescoping-weight-\<open>1\<close> role the paper's own \<open>\<chi>\<close> plays for already-summed heights.
+  In the column of \<open>z\<close>, the signs below the active height are \<open>+1\<close>.
 \<close>
 (* Auxiliary for Theorems 5.1-5.4; not separately numbered. *)
 lemma column_sign_same_column_below:
@@ -1190,7 +998,7 @@ proof -
     using z_in_column unfolding column_sign_def by simp
 qed
 
-text \<open>The companion fact: above the active height, \<open>column_sign\<close> is always \<open>-1\<close>.\<close>
+text \<open>Above the active height they are \<open>-1\<close>.\<close>
 (* Auxiliary for Theorems 5.1-5.4; not separately numbered. *)
 lemma column_sign_same_column_above:
   fixes a b :: real and N :: nat and h :: real and xs :: "real list"
@@ -1230,10 +1038,7 @@ corollary column_sign_same_column_above':
   unfolding column_sign_def by auto
 
 text \<open>
-  The numeric same-column bound for \<open>H_1\<close>: combines the telescoping identity
-  (\<open>multivariate_network_column_telescoping\<close>) with the determinate signs
-  (\<open>column_sign_same_column_below\<close>/\<open>_above\<close>) and \<open>sigma_inactive_node_bound\<close>
-  into a single \<open>M\<epsilon>\<close>-scale bound.
+  The column of \<open>z\<close> differs from the local term by at most a multiple of \<open>M\<epsilon>\<close>.
 \<close>
 (* Auxiliary for Theorems 5.1-5.4; not separately numbered. *)
 lemma multivariate_network_same_column_bound:
@@ -1263,7 +1068,6 @@ lemma multivariate_network_same_column_bound:
 proof -
   have hpos: "h > 0" using h_pos[OF a_lt_b N_pos h_def] .
   have M_nonneg: "M \<ge> 0" using f_bound[OF z_in_box] by simp
-  text \<open>Per-term bound below the active height.\<close>
     have below_bound: "\<And>j'. 0 < j' \<Longrightarrow> j' < j \<Longrightarrow>
         \<bar>(f (sample_point r0 xs k j') - f (sample_point r0 xs k (j' - 1)))
            * (\<sigma> (w * column_sign r0 xs k j' z * norm (z - grid_point r0 xs k j')) - 1)\<bar> \<le> Df * \<epsilon>"
@@ -1298,7 +1102,6 @@ proof -
       finally show "\<bar>(f (sample_point r0 xs k j') - f (sample_point r0 xs k (j' - 1)))
            * (\<sigma> (w * column_sign r0 xs k j' z * norm (z - grid_point r0 xs k j')) - 1)\<bar> \<le> Df * \<epsilon>" .
     qed
-    text \<open>Boundary term (height \<open>0\<close>, always below the active height since \<open>j\<ge>1\<close>).\<close>
     have boundary_bound: "\<bar>f (sample_point r0 xs k 0)
         * (\<sigma> (w * column_sign r0 xs k 0 z * norm (z - sigma_anchor r0 xs k 0)) - 1)\<bar> \<le> M * \<epsilon>"
     proof -
@@ -1325,7 +1128,6 @@ proof -
         using mult_mono[OF coeff_bound less_imp_le[OF sig_bound]] M_nonneg Df_nonneg by simp
       finally show ?thesis .
     qed
-    text \<open>Per-term bound above the active height.\<close>
     have above_bound: "\<And>j'. j' > j \<Longrightarrow> j' \<le> N \<Longrightarrow>
         \<bar>(f (sample_point r0 xs k j') - f (sample_point r0 xs k (j' - 1)))
            * \<sigma> (w * column_sign r0 xs k j' z * norm (z - grid_point r0 xs k j'))\<bar> \<le> Df * \<epsilon>"
@@ -1361,7 +1163,6 @@ proof -
       finally show "\<bar>(f (sample_point r0 xs k j') - f (sample_point r0 xs k (j' - 1)))
            * \<sigma> (w * column_sign r0 xs k j' z * norm (z - grid_point r0 xs k j'))\<bar> \<le> Df * \<epsilon>" .
     qed
-    text \<open>Sum both ranges.\<close>
     have below_sum: "\<bar>\<Sum>j' = 1..j - 1. (f (sample_point r0 xs k j') - f (sample_point r0 xs k (j' - 1)))
         * (\<sigma> (w * column_sign r0 xs k j' z * norm (z - grid_point r0 xs k j')) - 1)\<bar>
       \<le> real (j - 1) * (Df * \<epsilon>)"
@@ -1392,7 +1193,6 @@ proof -
         by simp
       finally show ?thesis .
     qed
-    text \<open>Combine via the telescoping identity.\<close>
     have telescoping: "(\<Sum>j' = 1..N. (f (sample_point r0 xs k j') - f (sample_point r0 xs k (j' - 1)))
             * \<sigma> (w * column_sign r0 xs k j' z * norm (z - grid_point r0 xs k j')))
        + f (sample_point r0 xs k 0) * \<sigma> (w * column_sign r0 xs k 0 z * norm (z - sigma_anchor r0 xs k 0))
@@ -1420,10 +1220,7 @@ proof -
 qed
 
 text \<open>
-  The full \<open>H_1\<close> bound: \<^const>\<open>multivariate_network\<close>'s own two outer sums (over ALL of
-  \<^const>\<open>column_index\<close>) split into the active column \<open>k\<close> (\<open>multivariate_network_same_column_bound\<close>,
-  vs. \<^const>\<open>local_proxy\<close>) and every other column (\<open>multivariate_network_other_columns_bound\<close>),
-  via \<open>sum.remove\<close>; combining both bounds by the triangle inequality closes \<open>H_1\<close> itself.
+  The estimate of \<open>H\<^sub>1\<close>: the two previous bounds and the triangle inequality.
 \<close>
 (* Auxiliary for Theorems 5.1-5.4; not separately numbered. *)
 lemma multivariate_network_H1_bound:
@@ -1519,16 +1316,9 @@ proof -
 qed
 
 text \<open>
-  Theorem 5.1 itself: choosing \<open>N\<close> and \<open>w\<close> so that the network approximates \<open>f\<close> to within
-  \<open>\<epsilon>\<close> uniformly over the whole box. The parameters are chosen as follows: \<open>\<eta>\<close> from \<open>\<epsilon>\<close> and \<open>S:=\<close>sup\<open>|\<sigma>|\<close> so that \<open>(1+S)\<eta><\<epsilon>/2\<close>
-  (\<open>H_2\<close>'s own bound, \<open>multivariate_H2_bound\<close>), \<open>\<delta>\<close> from \<open>f\<close>'s uniform continuity on the box at
-  \<open>\<eta>\<close>, \<open>N\<close> large enough for the mesh condition \<open>h*CARD('n)<\<delta>\<close> that \<open>H_2\<close> needs, \<open>M\<close> from
-  \<open>f\<close>'s boundedness on the box, \<open>\<epsilon>'\<close> chosen so that \<open>H_1\<close>'s own bound (which does not depend on
-  \<open>N\<close> having any particular closed-form column count -- \<open>multivariate_network_H1_bound\<close> is
-  stated for an arbitrary \<open>N\<close>) is \<open><\<epsilon>/2\<close>, and finally \<open>w\<close> from the \<open>\<sigma>\<close>-saturation threshold at
-  \<open>\<epsilon>'\<close> and \<open>h/2\<close> (\<open>sigma_inactive_node_bound\<close>). For each \<open>z\<close> in the box, \<open>exists_column_and_height\<close>
-  locates the active column \<open>k\<close> and height \<open>j\<close>, and \<open>H_1\<close> + \<open>H_2\<close> combine via the triangle
-  inequality to give \<open><\<epsilon>/2+\<epsilon>/2=\<epsilon>\<close>.
+  Theorem 5.1 of the source, for every sufficiently large weight. The proof chooses
+  \<open>\<eta>\<close>, \<open>\<delta>\<close>, \<open>N\<close>, \<open>M\<close>, \<open>\<epsilon>'\<close>, and \<open>w\<close> in this order, and bounds \<open>H\<^sub>1\<close> and \<open>H\<^sub>2\<close>
+  by \<open>\<epsilon>/2\<close> each.
 \<close>
 (* Theorem 5.1 for every sufficiently large weight: endpoint-sampling operator of equation (5.1). *)
 theorem multivariate_uniform_approximation_all_weights:
@@ -1669,9 +1459,7 @@ proof -
       and z_in_column: "in_column r0 xs k z" and z_height: "z $ r0 \<in> {xs ! j .. xs ! (j + 1)}"
       using exists_column_and_height[OF a_lt_b N_pos h_def xs_def z_in_box] by blast
 
-    \<comment> \<open>\<open>H\<^sub>1\<close> is now parameterised by a bound \<open>Df\<close> on adjacent-node differences of \<open>f\<close>;
-        Theorem 5.1 only needs the crude \<open>Df = 2M\<close> (Theorem 5.2 supplies the Hoelder bound
-        instead), and the old numeric form follows by \<open>algebra_simps\<close>.\<close>
+    \<comment> \<open>Theorem 5.1 bounds the differences of \<open>f\<close> by \<open>Df = 2M\<close>.\<close>
     have twoM_nonneg: "0 \<le> 2 * M" using M_nonneg by simp
     have df2M: "\<And>k' j'. k' \<in> column_index r0 N \<Longrightarrow> j' \<in> {1..N} \<Longrightarrow>
         \<bar>f (sample_point r0 xs k' j') - f (sample_point r0 xs k' (j' - 1))\<bar> \<le> 2 * M"
@@ -1742,15 +1530,8 @@ proof -
 qed
 
 text \<open>
-  Towards Theorem 5.3 (the multivariate \<open>L^p\<close> analogue of Theorem 5.1, in theory
-  \<open>Lp_Approximation\<close> for the 1-d case): unlike the 1-d network, \<open>multivariate_network\<close> is NOT
-  continuous in \<open>z\<close> (\<open>column_sign\<close> is a \<open>\<plusminus>1\<close>-valued step function of \<open>z\<close>, jumping at
-  \<open>in_cell\<close>/height-cell boundaries), so integrability cannot come from continuity. The route instead is Borel
-  MEASURABILITY: \<open>column_sign\<close> is built from finitely many \<open>in_cell\<close> membership tests, each a
-  Borel set (\<open>atLeastAtMost_borel\<close>/\<open>greaterThanAtMost_borel\<close>), composed with the continuous
-  coordinate projections \<open>z$r\<close>, so \<open>multivariate_network\<close> is measurable even though it is not
-  continuous -- enough to make the Lebesgue \<open>L^p\<close> integral well-defined and, combined with the
-  EVERYWHERE (not just a.e.) bound from \<open>multivariate_uniform_approximation\<close>, integrable.
+  The operator is not continuous. It is Borel measurable, because its signs are built from
+  finitely many tests of membership in a cell.
 \<close>
 (* Auxiliary for Theorems 5.1-5.4; not separately numbered. *)
 lemma coord_measurable: "(\<lambda>z::(real, 'n::finite) vec. z $ r) \<in> borel_measurable borel"
@@ -1844,15 +1625,7 @@ proof -
 qed
 
 text \<open>
-  Theorem 5.3, generalized: the multivariate \<open>L^p\<close> analogue of Theorem 5.1, mirroring Theorem 3.1
-  (\<open>sigmoidal_Lp_approximation_theorem\<close>, theory \<open>Lp_Approximation\<close>) but via Lebesgue
-  measurability (\<open>multivariate_network_measurable\<close> above) rather than continuity, since
-  \<open>multivariate_network\<close> is not continuous in \<open>z\<close> (see the scoping note above). \<open>multivariate_Lp_norm\<close>
-  is defined directly as a Bochner integral over \<open>lebesgue_on Q\<close>, \<open>Q\<close> the box, mirroring
-  \<open>Lp_norm\<close>'s own measure-theoretic definition in \<open>Lp_Approximation.thy\<close> -- including its
-  integrability guard, for the same reason: without it a non-integrable argument would make
-  the Bochner integral collapse to the junk value \<open>0\<close> and \<open>multivariate_Lp_norm p a b g < \<epsilon>\<close>
-  hold vacuously.  See the discussion at \<open>Lp_norm\<close>.
+  The \<open>L\<^sup>p\<close> norm on the cube, with the integrability guard of \<open>Lp_norm\<close>.
 \<close>
 definition multivariate_Lp_norm :: "real \<Rightarrow> real \<Rightarrow> real \<Rightarrow> ((real, 'n::finite) vec \<Rightarrow> real) \<Rightarrow> real" where
   "multivariate_Lp_norm p a b g =
@@ -1870,11 +1643,7 @@ lemma multivariate_Lp_norm_integrable_eq:
        = (\<integral>z. \<bar>g z\<bar> powr p \<partial>(lebesgue_on {z :: (real, 'n) vec. \<forall>r. z $ r \<in> {a..b}})) powr (1 / p)"
   using g_int unfolding multivariate_Lp_norm_def by simp
 
-text \<open>
-  The extended-real norm \<open>Lp_enorm\<close> (\<^file>\<open>Mollifiers_Lp/Lp_Inequalities.thy\<close>) agrees with this one on
-  integrable arguments, which is what lets Theorems 5.3 and 5.4 be stated in \<open>[0,\<infinity>]\<close> while
-  their proofs run in \<^typ>\<open>real\<close>.
-\<close>
+text \<open>On integrable functions it agrees with \<open>Lp_enorm\<close>.\<close>
 (* Auxiliary for Theorems 5.1-5.4; not separately numbered. *)
 lemma Lp_enorm_eq_multivariate_Lp_norm:
   fixes h :: "(real, 'n::finite) vec \<Rightarrow> real"
@@ -1909,11 +1678,10 @@ proof -
   have Q_nonempty: "Q \<noteq> {}"
     using witness_in_box by blast
 
-  text \<open>Written as \<open>measure lborel Q\<close> rather than \<open>content Q\<close> throughout: this theory's
-    ambient session also brings in \<open>Polynomial.content\<close>, and the two overloaded names resolve
-    ambiguously here (bare \<open>content\<close> parses as the polynomial one) -- \<open>content\<close> is definitionally
-    \<open>measure lborel\<close> (\<^file>\<open>~~/src/HOL/Analysis/Henstock_Kurzweil_Integration.thy\<close>), so this is not
-    a loss of generality, just a name-clash workaround.\<close>
+  text \<open>
+    \<open>content\<close> also names \<open>Polynomial.content\<close> here, so the measure is written
+    \<open>measure lborel Q\<close>.
+  \<close>
   have content_Q: "measure lborel Q = (b - a) ^ CARD('n)"
   proof -
     have "measure lborel (cbox (\<chi> r. a :: (real, 'n) vec) (\<chi> r. b))

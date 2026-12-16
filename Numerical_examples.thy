@@ -5,22 +5,10 @@ theory Numerical_examples
 begin
 
 text \<open>
-  Section 7 of Costarelli and Spigler~\cite{CostarelliSpigler} (pp.191--194) gives three
-  worked examples.  Its content is of two kinds, and only one of them is formal.
-
-  \<^emph>\<open>What is verified here.\<close>  The three functions of (7.1), (7.2) and Example 7.3 are defined
-  exactly as printed; the derivative \<open>f'\<close> displayed on p.192 is proved to be the derivative of
-  \<open>f\<close>; each function is shown to satisfy the hypotheses of the theorem the paper invokes for
-  it; and the corresponding approximation statements are obtained by instantiating those
-  theorems, so that each example is exhibited as a genuine instance rather than an assertion.
-
-  \<^emph>\<open>What is not, and cannot be, verified here.\<close>  Figures 4--12 are plots, and the reported
-  relative errors -- \<open>\<bar>\<bar>G\<^sub>N f - f\<bar>\<bar>\<^sub>\<infinity>/\<bar>\<bar>f\<bar>\<bar>\<^sub>\<infinity> \<approx> 1.08 \<times> 10\<^sup>-\<^sup>1\<close> for \<open>N = 25\<close> and so on -- are
-  numerical measurements of a particular computation, stated to three significant figures with
-  \<open>\<approx>\<close>.  Nothing below claims them.  The same applies to the comparative remarks ("the
-  approximation improves as N increases", "better in case of the logistic function"), which
-  are observations about those measurements.  The sup-norm estimates \<open>\<bar>\<bar>f\<bar>\<bar>\<^sub>\<infinity> \<approx> 15.13\<close> and
-  \<open>\<bar>\<bar>f'\<bar>\<bar>\<^sub>\<infinity> \<approx> 5\<close> are likewise not claimed, though the second is explained below.
+  The examples of Section 7 of the source. The targets (7.1), (7.2), and that of Example 7.3
+  are defined as printed, the printed derivative of (7.1) is proved correct, and each example
+  is an instance of the theorem the source applies to it. The figures and the reported
+  errors are numerical and are not formalized.
 \<close>
 
 subsection \<open>Example 7.1: a smooth target and its derivative\<close>
@@ -39,10 +27,6 @@ definition example_f' :: "real \<Rightarrow> real" where
 definition example_f'' :: "real \<Rightarrow> real" where
   "example_f'' x = - 9 * cos x ^ 2 * sin x + 1 / 4"
 
-text \<open>
-  A small bridge used three times below: a function with a real derivative at every point of
-  \<open>\<real>\<close> is differentiable on \<open>UNIV\<close> in the Frechet sense that \<^const>\<open>C_k_on\<close> is phrased with.
-\<close>
 (* Auxiliary for Examples 7.1-7.3; not a numbered result of the paper. *)
 lemma differentiable_on_UNIV_of_DERIV:
   fixes F G :: "real \<Rightarrow> real"
@@ -55,10 +39,7 @@ proof (subst differentiable_on_eq_differentiable_at[OF open_UNIV], intro ballI)
   then show "F differentiable at x" by (rule differentiableI)
 qed
 
-text \<open>
-  The paper's displayed \<open>f'\<close> is correct.  This is the one strictly mathematical assertion in
-  Section 7, and the only thing in it that a proof assistant can settle.
-\<close>
+text \<open>The derivative printed on p. 192 is the derivative of (7.1).\<close>
 (* Example 7.1, p.192: the printed formula is indeed the derivative of (7.1). *)
 lemma example_f_has_derivative:
   "(example_f has_real_derivative example_f' x) (at x)"
@@ -69,11 +50,7 @@ lemma example_f_has_derivative:
 lemma deriv_example_f: "deriv example_f = example_f'"
   by (rule ext) (rule DERIV_imp_deriv[OF example_f_has_derivative])
 
-text \<open>
-  The printed \<open>f'\<close> collapses to \<open>3cos\<^sup>3x + x/4 + 2\<close>.  This is worth recording because it
-  explains the paper's \<open>\<bar>\<bar>f'\<bar>\<bar>\<^sub>\<infinity> \<approx> 5\<close>: the first summand is at most \<open>3\<close>, attained at \<open>x = 0\<close>,
-  where the remaining terms contribute exactly \<open>2\<close>.
-\<close>
+text \<open>The printed \<open>f'\<close> equals \<open>3cos\<^sup>3x + x/4 + 2\<close>.\<close>
 (* Auxiliary for Example 7.1: closed form of the printed derivative. *)
 lemma example_f'_alt: "example_f' x = 3 * cos x ^ 3 + x / 4 + 2"
 proof -
@@ -116,8 +93,7 @@ lemma C2_on_open_U_def2:
       less_2_cases_iff openU)
 
 text \<open>
-  Hence \<open>f \<in> C\<^sup>2\<close> on an open set containing \<open>[-5,5]\<close>, which is the hypothesis
-  \<open>\<^bold>C\<^sup>n\<^sup>+\<^sup>1[a,b]\<close> of Theorem 4.1 and Corollary 6.1 at \<open>n = 1\<close>.
+  \<open>f\<close> is \<open>C\<^sup>2\<close> on an open set containing \<open>[-5,5]\<close>.
 \<close>
 (* Example 7.1: (7.1) satisfies the smoothness hypothesis of Theorem 4.1 at n = 1. *)
 lemma example_f_C2: "C_k_on 2 example_f UNIV"
@@ -147,11 +123,7 @@ lemma example_g_measurable: "example_g \<in> borel_measurable borel"
   unfolding example_g_def by measurable
 
 text \<open>
-  A single integrable majorant valid on the whole line.  Each of the four branches of (7.2) is
-  dominated by \<open>16/(1+x\<^sup>2)\<close>; the constant \<open>16\<close> is forced by the branch \<open>-2 \<le> x < 0\<close>, where
-  \<open>\<bar>g\<bar> = 3\<close> while the kernel is as small as \<open>16/5\<close>.  Note that the two denominators of (7.2)
-  vanish at \<open>\<plusminus>\<surd>2\<close> and at \<open>1\<close>, neither of which lies in the branch that uses it, so \<open>g\<close> has no
-  pole; its only discontinuities are the three jumps at \<open>-2\<close>, \<open>0\<close> and \<open>2\<close>.
+  Each branch of (7.2) is bounded by \<open>16/(1+x\<^sup>2)\<close>, which is integrable on the line.
 \<close>
 (* Auxiliary for Example 7.2: the majorant's denominator is positive, hence nonzero. *)
 lemma one_plus_square_pos: "0 < 1 + x\<^sup>2" for x :: real
@@ -287,14 +259,8 @@ qed
 subsection \<open>Example 7.3: a bivariate target\<close>
 
 text \<open>
-  Example 7.3, p.193.  The paper's \<open>h : [-4,4] \<times> [-4,4] \<rightarrow> \<real>\<close> is rendered on
-  \<open>(real, bool) vec\<close>, whose index type has exactly two elements, so that the box
-  \<open>{z. \<forall>r. z $ r \<in> {-4..4}}\<close> is the paper's square; \<open>x\<close> is the \<open>True\<close> component and \<open>y\<close> the
-  \<open>False\<close> one.
-
-  The last summand's denominator looks as though it could vanish, but the first term is an
-  \<^emph>\<open>even\<close> power and the second is an exponential, so the denominator is at least \<open>1/100\<close>
-  everywhere and \<open>h\<close> is continuous on all of \<open>\<real>\<^sup>2\<close>, not merely on the square.
+  Example 7.3, p. 193, on \<open>(real, bool) vec\<close>: \<open>x\<close> is the \<open>True\<close> component and \<open>y\<close>
+  the \<open>False\<close> one. The last denominator is at least \<open>1/100\<close>, so \<open>h\<close> is continuous.
 \<close>
 (* Example 7.3, p.193: the bivariate target, with x the True and y the False component. *)
 definition example_h :: "(real, bool) vec \<Rightarrow> real" where
@@ -332,10 +298,6 @@ lemma example_h_continuous: "continuous_on S example_h"
 
 subsection \<open>The examples as instances of the theorems\<close>
 
-text \<open>
-  The logistic activation of Section 6, used throughout Section 7, satisfies everything the
-  theorems ask of \<open>\<sigma>\<close>.
-\<close>
 (* Auxiliary for Section 7: continuity of the logistic activation. *)
 lemma sigmoid_continuous_UNIV: "continuous_on UNIV (sigmoid::real \<Rightarrow> real)"
   using smooth_sigmoid[unfolded Derivative_Identities_Smoothness.smooth_on_def, rule_format, of 0]
@@ -350,10 +312,8 @@ lemma example_f_C_Suc1: "C_k_on (Suc 1) example_f UNIV"
   using example_f_C2 by (simp add: numeral_2_eq_2)
 
 text \<open>
-  Example 7.1, second part (Fig. 7): Corollary 6.1 applies, so one \<open>N\<close> and the prescribed
-  logistic weight approximate (7.1) and its derivative at once.  The second conclusion is
-  stated against \<^const>\<open>example_f'\<close>, the formula printed on p.192, which
-  \<open>deriv_example_f\<close> identifies with \<open>deriv example_f\<close>.
+  Example 7.1 (Fig. 7): Corollary 6.1 approximates (7.1) and its derivative with one
+  \<open>N\<close> and the prescribed logistic weight.
 \<close>
 (* Example 7.1: Corollary 6.1 instantiated at (7.1) on [-5,5] with n = 1. *)
 corollary example_71_joint_approximation:
@@ -375,11 +335,7 @@ proof -
   show ?thesis using key by (simp add: deriv_example_f)
 qed
 
-text \<open>
-  Example 7.2 (Figs. 8--10): the constructive form of Theorem 3.2 applies to (7.2), so the
-  network approximating it is the one whose coefficients are the mollifier integrals of (3.4)
-  -- which is exactly the family \<open>G\<^sub>N(\<rho>\<^sub>n * g)\<close> for the zero extension of \<open>g\<close> the paper plots.
-\<close>
+text \<open>Example 7.2 (Figs. 8--10): the constructive form of Theorem 3.2 applies to (7.2).\<close>
 (* Example 7.2: the constructive Theorem 3.2 instantiated at (7.2) on [-5,5]. *)
 corollary example_72_mollifier_approximation:
   assumes p: "1 \<le> p" and e: "0 < e"
@@ -396,8 +352,8 @@ proof -
 qed
 
 text \<open>
-  Example 7.3 (Figs. 11--12): Theorem 5.1 applies to \<open>h\<close> on the square, for either choice of
-  the distinguished coordinate -- the paper's (5.1) and the transposed (5.3) of Remark 5.2.
+  Example 7.3 (Figs. 11--12): Theorem 5.1 applies to \<open>h\<close> on the square, for either
+  distinguished coordinate.
 \<close>
 (* Example 7.3: Theorem 5.1 instantiated at the bivariate target on [-4,4]^2. *)
 corollary example_73_uniform_approximation:

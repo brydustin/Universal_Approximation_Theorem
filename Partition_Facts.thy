@@ -5,9 +5,7 @@ theory Partition_Facts
 begin
 
 text \<open>
-  The nodes of the networks and the partition arithmetic used in the proofs of Theorems 2.1,
-  4.1, and 5.1.  It depends only on \<open>a\<close>, \<open>b\<close>, and \<open>N\<close>.  Each lemma takes these (and, where
-  needed, \<open>h\<close> and \<open>xs\<close>) as explicit parameters with explicit hypotheses.
+  The nodes of the networks and the partition arithmetic used in Theorems 2.1, 4.1, and 5.1.
 \<close>
 
 (* Theorem 2.1: uniform nodes, with the paper index shifted by one. *)
@@ -101,7 +99,6 @@ lemma els_in_ab:
         list_increasing[OF a_lt_b N_pos h_def xs_def]
   by force
 
-text \<open>Every cell of the partition has exactly width \<open>h\<close>.\<close>
 (* Auxiliary partition fact for Theorems 2.1, 4.1 and 5.1; not separately numbered. *)
 lemma difference_of_adj_terms:
   fixes a b :: real and N :: nat and h :: real and xs :: "real list"
@@ -115,10 +112,7 @@ proof -
     using difference_of_terms[OF h_def xs_def] le_diff_conv by fastforce
 qed
 
-text \<open>
-  The interval-covering fact used to open the case split in the proof of Theorem 2.1: every
-  \<open>x \<in> [a,b]\<close> lies in exactly one of the \<open>N\<close> cells \<open>[x_i,x_{i+1}]\<close>.
-\<close>
+text \<open>Every \<open>x \<in> [a,b]\<close> lies in one of the \<open>N\<close> closed cells.\<close>
 (* Auxiliary partition fact for Theorems 2.1, 4.1 and 5.1; not separately numbered. *)
 lemma exists_containing_interval:
   fixes a b :: real and N :: nat and h :: real and xs :: "real list"
@@ -168,13 +162,8 @@ proof -
 qed
 
 text \<open>
-  \<open>exists_containing_interval\<close>'s closed cells \<open>[x_i,x_{i+1}]\<close> deliberately let a point on a
-  shared boundary belong to two adjacent cells at once -- harmless for existence, but Theorem
-  5.1's own \<open>H_1\<close> argument (\<^file>\<open>Multivariate_Approximation.thy\<close>) needs the OPPOSITE property:
-  a UNIQUE cell per point, exactly matching the paper's own \<open>\<chi>_{ij}\<close> convention, \<open>x\<in>(x_{i-1},x_i]\<close>
-  for \<open>i\<ge>2\<close> (half-open, right-closed) but \<open>x\<in>[x_0,x_1]\<close> for \<open>i=1\<close> (closed, no cell \<open>0\<close> to
-  conflict with). \<open>in_cell\<close> is this convention, shifted to this project's own unshifted
-  \<open>k\<close>-indexing (cell \<open>m\<close> is \<open>(xs!m,xs!(m+1)]\<close> for \<open>m>1\<close>, \<open>[xs!1,xs!2]\<close> for \<open>m=1\<close>).
+  Half-open cells, as in the \<open>\<chi>\<^sub>i\<^sub>j\<close> of the source: cell \<open>m\<close> is \<open>(xs!m, xs!(m+1)]\<close> for
+  \<open>m > 1\<close> and \<open>[xs!1, xs!2]\<close> for \<open>m = 1\<close>.
 \<close>
 definition in_cell :: "real list \<Rightarrow> nat \<Rightarrow> real \<Rightarrow> bool" where
   "in_cell xs m x \<longleftrightarrow> (if m = 1 then x \<in> {xs ! 1 .. xs ! 2} else x \<in> {xs ! m <.. xs ! (m + 1)})"
@@ -191,7 +180,7 @@ lemma in_cell_lower: "in_cell xs m x \<Longrightarrow> xs ! m \<le> x"
 lemma in_cell_lower_strict: "m > 1 \<Longrightarrow> in_cell xs m x \<Longrightarrow> xs ! m < x"
   unfolding in_cell_def by auto
 
-text \<open>Uniqueness: a point lies in at most one \<open>in_cell\<close> cell.\<close>
+text \<open>A point lies in at most one cell.\<close>
 (* Auxiliary partition fact for Theorems 2.1, 4.1 and 5.1; not separately numbered. *)
 lemma in_cell_unique:
   fixes a b :: real and N :: nat and h :: real and xs :: "real list"
@@ -231,10 +220,7 @@ proof -
   qed
 qed
 
-text \<open>Existence: every point of \<open>[a,b]\<close> lies in some \<open>in_cell\<close> cell, derived from
-  \<open>exists_containing_interval\<close>'s closed-cell witness by shifting down by one whenever that
-  witness's LEFT endpoint happens to equal \<open>x\<close> (in which case \<open>x\<close> is instead the RIGHT endpoint
-  of the previous cell, which \<open>in_cell\<close> always includes).\<close>
+text \<open>Every point of \<open>[a,b]\<close> lies in a cell.\<close>
 (* Auxiliary partition fact for Theorems 2.1, 4.1 and 5.1; not separately numbered. *)
 lemma exists_in_cell:
   fixes a b :: real and N :: nat and h :: real and xs :: "real list"

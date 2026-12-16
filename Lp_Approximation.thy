@@ -5,55 +5,15 @@ theory Lp_Approximation
 begin
 
 text \<open>
-  This theory formalizes Section 3 of Costarelli and Spigler~\cite{CostarelliSpigler},
-  which upgrades the uniform-norm Universal Approximation Theorem of theory
-  Universal\_Approximation\_1d (Theorem 2.1 there) to an \<open>L\<^sup>p[a,b]\<close> approximation result
-  (Theorem 3.1 in the paper).  The argument is exactly as trivial as the authors say: a
-  function within \<open>\<eta>\<close> of \<open>f\<close> uniformly on \<open>[a,b]\<close> is within \<open>\<eta>(b-a)\<^sup>1\<^sup>/\<^sup>p\<close> of \<open>f\<close> in
-  \<open>L\<^sup>p[a,b]\<close>.  (Theorem 3.2, for targets in \<open>L\<^sup>p[a,b]\<close> that need not be continuous, is
-  in the theories \<open>Mollifier_Networks\<close> and \<open>Lp_Representatives\<close>.)
-
-  We do \<open>not\<close> build on the AFP entry \<open>Lp\<close> (Gou\"ezel) here, even though it offers exactly
-  the general quasinorm \<open>Norm (\<LL> p M)\<close> this section specializes: that entry's
-  \<open>Functional_Spaces\<close> theory instantiates \<open>scaleR\<close> for function types in a way that
-  Isabelle's class system cannot merge with \<open>Smooth_Manifolds\<close>'s own \<open>scaleR\<close> instantiation
-  for function types (a hard "clash of specifications", not a design choice) -- and this
-  project needs \<open>Smooth_Manifolds\<close> for the bump function that seeds the mollifier
-  (\<^file>\<open>Mollifiers_Lp/Mollifiers.thy\<close>).
-  Since \<open>Lp_norm\<close> only needs the Bochner-integral formula below, this costs nothing here.
+  Section 3 of the source: a network within \<open>\<eta>\<close> of \<open>f\<close> uniformly on \<open>[a,b]\<close> is within
+  \<open>\<eta>(b-a)\<^sup>1\<^sup>/\<^sup>p\<close> of \<open>f\<close> in \<open>L\<^sup>p[a,b]\<close> (Theorem 3.1). The AFP entry \<open>Lp\<close> cannot be used
+  together with \<open>Smooth_Manifolds\<close>, because both instantiate \<open>scaleR\<close> for function types.
 \<close>
 
 text \<open>
-  The \<open>L\<^sup>p[a,b]\<close> norm, as in the paper: \<open>\<parallel>g\<parallel>\<^sub>L\<^sup>p\<^sub>[\<^sub>a\<^sub>,\<^sub>b\<^sub>] := (\<integral>\<^sub>a\<^sup>b |g(x)|\<^sup>p dx)\<^sup>1\<^sup>/\<^sup>p\<close>.  This is
-  exactly the shape of \<open>lnorm\<close> in the AFP \<open>Fourier\<close> entry (theory Square\_Integrable,
-  \<open>lnorm M p f \<equiv> (\<integral>x. \<bar>f x\<bar> powr p \<partial>M) powr (1/p)\<close>), specialized to \<open>M = lebesgue_on {a..b}\<close>.
-  We reuse \<open>Lp_norm\<close> for Theorems 5.3 and 5.4 later on, so it is worth naming.
-
-  \<^bold>\<open>The integrability guard.\<close>  Isabelle's Bochner integral \<open>integral\<^sup>L\<close> is a total
-  function which returns the junk value \<open>0\<close> on a non-integrable argument
-  (\<open>not_integrable_integral_eq\<close>), and \<open>powr_0\<close> gives \<open>0 powr (1/p) = 0\<close>.  Defining
-  \<open>Lp_norm\<close> by the integral alone would therefore make \<open>Lp_norm p a b g = 0 < \<epsilon>\<close> hold
-  \<^emph>\<open>for every\<close> \<open>\<epsilon>>0\<close> whenever \<open>\<bar>g\<bar>\<^sup>p\<close> fails to be integrable -- so an \<open>L\<^sup>p\<close>-approximation
-  statement could be satisfied for a reason having nothing to do with approximation.  This
-  is not hypothetical: \<open>bounded_function\<close> and \<open>sigmoidal\<close> constrain only the sup norm and
-  the two limits, so a bounded sigmoidal \<open>\<sigma>\<close> built from a non-measurable set is admissible
-  and makes the network non-measurable; and even for measurable \<open>g\<close> the integral may
-  diverge (\<open>\<integral>\<^sub>0\<^sup>1 1/x\<close>).
-
-  We therefore guard the definition on integrability and return \<^const>\<open>undefined\<close>
-  otherwise. This is only an internal real-valued working form: \<^const>\<open>undefined\<close>
-  is an ordinary, unspecified real, not a domain check. An inequality about it does not
-  establish integrability. Every use of this working form therefore carries an explicit
-  integrability premise. Public approximation statements use \<open>Lp_enorm\<close>, which
-  returns \<open>\<top>\<close> outside its measurable domain; a finite bound implies integrability
-  by \<open>Lp_enorm_finite_integrable\<close>.
-
-  \<open>Lp_norm\<close> is nonetheless \<^emph>\<open>not\<close> the object the paper's theorems are stated with:
-  \<open>\<parallel>\<cdot>\<parallel>\<^sub>L\<^sup>p\<close> is \<open>[0,\<infinity>]\<close>-valued, assigning \<open>\<infinity>\<close> to a divergent integral rather than excluding
-  it.  That object is \<open>Lp_enorm\<close> (\<^file>\<open>Mollifiers_Lp/Lp_Inequalities.thy\<close>), and Theorems 3.1, 3.2, 5.3
-  and 5.4 are stated with it.  \<open>Lp_norm\<close> remains as the \<^typ>\<open>real\<close>-valued working
-  form in which the H\"older and Minkowski estimates are carried out, linked to
-  \<open>Lp_enorm\<close> by \<open>Lp_enorm_eq_Lp_norm\<close> below.
+  The real-valued working form of the \<open>L\<^sup>p[a,b]\<close> norm. It is guarded on integrability,
+  because the Bochner integral is \<open>0\<close> on non-integrable arguments; every use carries an
+  integrability premise. The theorems are stated with \<open>Lp_enorm\<close>, which is \<open>\<infinity>\<close> there.
 \<close>
 definition Lp_norm :: "real \<Rightarrow> real \<Rightarrow> real \<Rightarrow> (real \<Rightarrow> real) \<Rightarrow> real" where
   "Lp_norm p a b g =
@@ -61,11 +21,7 @@ definition Lp_norm :: "real \<Rightarrow> real \<Rightarrow> real \<Rightarrow> 
       then (\<integral>x. \<bar>g x\<bar> powr p \<partial>(lebesgue_on {a..b})) powr (1 / p)
       else undefined)"
 
-text \<open>
-  The computation rule for \<^const>\<open>Lp_norm\<close>: on integrable arguments it is the integral
-  formula, exactly as before the guard was added.  Every former \<open>unfolding Lp_norm_def\<close>
-  becomes an appeal to this lemma, discharging integrability at that point.
-\<close>
+text \<open>On integrable arguments \<^const>\<open>Lp_norm\<close> is the integral formula.\<close>
 (* Auxiliary for Theorem 3.1; not separately numbered. *)
 lemma Lp_norm_integrable_eq:
   fixes g :: "real \<Rightarrow> real"
@@ -74,10 +30,8 @@ lemma Lp_norm_integrable_eq:
   using g_int unfolding Lp_norm_def by simp
 
 text \<open>
-  Each summand of the network is \<open>\<sigma>\<close> composed with the affine map \<open>x \<mapsto> w(x-t)\<close>, which is
-  continuous; so a \<^emph>\<open>measurable\<close> \<open>\<sigma>\<close> already makes every summand measurable.  This is what
-  replaces the appeal to continuity of \<open>\<sigma>\<close> in Theorems 3.1 and 3.2: what the \<open>L\<^sup>p\<close> norm
-  needs of the network is measurability, and nothing more.
+  Each summand of the network is \<open>\<sigma>\<close> composed with an affine map, so a measurable \<open>\<sigma>\<close>
+  makes the network measurable.
 \<close>
 (* Auxiliary for Theorems 3.1-3.2: measurability of equation (2.2). *)
 lemma G_network_measurable:
@@ -96,13 +50,7 @@ proof -
   show ?thesis using measurable_compose[OF affine meas_sigmoidal] .
 qed
 
-text \<open>
-  The real-valued form of Theorem 3.1.  This is an \<^emph>\<open>internal\<close> stepping stone: the paper's
-  \<open>\<parallel>G\<^sub>N - f\<parallel>\<^sub>L\<^sup>p\<close> is the \<open>[0,\<infinity>]\<close>-valued norm, so the theorem as the paper states it is
-  \<open>sigmoidal_Lp_approximation_theorem\<close> below, in terms of \<^const>\<open>Lp_enorm\<close>.  The two
-  differ only by the bridge \<open>Lp_enorm_eq_Lp_norm\<close>; this form is kept because Theorem 3.2's
-  proof, and the Minkowski estimates it runs on, work in \<^typ>\<open>real\<close>.
-\<close>
+text \<open>The real-valued form of Theorem 3.1, used in the proof of Theorem 3.2.\<close>
 (* Auxiliary for Theorem 3.1; not separately numbered. *)
 lemma sigmoidal_Lp_approximation_real:
   assumes sigmoidal_function: "sigmoidal \<sigma>"
@@ -285,12 +233,7 @@ qed
 subsection \<open>Theorem 3.1 in the extended reals\<close>
 
 text \<open>
-  \<^const>\<open>Lp_norm\<close> is \<^typ>\<open>real\<close>-valued and so must exclude a divergent integral outright.
-  \<^const>\<open>Lp_enorm\<close> (\<^file>\<open>Mollifiers_Lp/Lp_Inequalities.thy\<close>) is the \<open>[0,\<infinity>]\<close>-valued object of the textbook
-  definition, which assigns \<open>\<infinity>\<close> there instead.  The two agree on integrable arguments, so
-  the \<open>L\<^sup>p\<close> theorems can be stated in the extended reals -- their proper home -- while the
-  H\"older and Minkowski estimates that drive the proofs stay in \<^typ>\<open>real\<close>, where they
-  are used only with integrability already in hand.
+  \<^const>\<open>Lp_norm\<close> and \<^const>\<open>Lp_enorm\<close> agree on integrable arguments.
 \<close>
 
 (* Auxiliary for Theorem 3.1; not separately numbered. *)
@@ -319,9 +262,7 @@ theorem sigmoidal_Lp_approximation_theorem:
                               + f(a) * \<sigma>(w * (x - xs N ! 0)) - f x) < ennreal \<epsilon>"
 proof -
   have p_pos: "0 < p" using p_geq_1 by simp
-  \<comment> \<open>the real-valued form supplies the integrability of the integrand along with the
-      estimate, which is exactly what the bridge to \<open>Lp_enorm\<close> needs; deriving it from
-      continuity of the network is no longer possible, nor necessary\<close>
+  \<comment> \<open>the real-valued form also gives the integrability that \<open>Lp_enorm\<close> needs\<close>
   obtain N w where w_pos: "w > 0" and N_pos: "N > 0"
     and int_diff: "integrable (lebesgue_on {a..b}) (\<lambda>x. \<bar>
            (\<Sum>k\<in>{2..N+1}. (f(xs N ! k) - f(xs N ! (k - 1))) * \<sigma>(w * (x - xs N ! k)))

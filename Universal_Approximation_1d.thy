@@ -5,19 +5,10 @@ theory Universal_Approximation_1d
 begin
 
 text \<open>
-  Theorem 2.1 of Costarelli and Spigler~\cite{CostarelliSpigler}: a continuous function on
-  \([a,b]\) is approximated uniformly by a finite linear combination of shifted and scaled
-  copies of a bounded sigmoidal function, with coefficients that are differences of samples.
-  The construction is due to Chen, Chen, and Liu, and gives Cybenko's theorem~\cite{Cybenko}
-  in one variable with the approximant written down.  The source is
-  \url{https://doi.org/10.4208/ata.2013.v29.n2.8}.
-
-  The theory first proves an estimate for sums of this form with an arbitrary sequence of
-  coefficients.  It holds for every \(N\) and every slope.  For the samples of a target it
-  gives an error bound in terms of the tolerance of the activation at distance \(h\) and of
-  the oscillation of the target at the scales \(h\) and \(2h\).  Theorem 2.1 and the
-  estimate of its proof in the source are consequences.  The derivative networks of Section 4
-  use the same estimate.
+  Theorem 2.1 of Costarelli and Spigler~\cite{CostarelliSpigler}. The theory first proves an
+  error estimate for sums of this form with an arbitrary sequence of coefficients, for every
+  \<open>N\<close> and every slope. Theorem 2.1, the estimate of its proof in the source, and the
+  derivative networks of Section 4 are consequences.
 \<close>
 
 (* Auxiliary for Theorem 2.1; not separately numbered. *)

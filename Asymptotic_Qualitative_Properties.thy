@@ -5,15 +5,7 @@ theory Asymptotic_Qualitative_Properties
 begin
 subsection \<open>Limits at Infinity of Sigmoid and its Derivative\<close>
 
-text \<open>
-  --- Asymptotic Behaviour ---
-  We have
-  \[
-    \lim_{x\to+\infty} \sigma(x) = 1,
-    \quad
-    \lim_{x\to-\infty} \sigma(x) = 0.
-  \]
-\<close>
+text \<open>The limits of the logistic function at \<open>\<plusminus>\<infinity>\<close>.\<close>
 
 (* Auxiliary logistic-function property for Section 6; not separately numbered. *)
 lemma lim_sigmoid_infinity: "((\<lambda>x::real. sigmoid x) \<longlongrightarrow> 1) at_top"

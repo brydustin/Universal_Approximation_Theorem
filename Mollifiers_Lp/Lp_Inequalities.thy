@@ -576,25 +576,14 @@ qed
 section \<open>The extended-real \<open>L\<^sup>p\<close> norm\<close>
 
 text \<open>
-  \<^const>\<open>Lp_seminorm\<close> above is
-  \<^typ>\<open>real\<close>-valued, so a divergent integral has no value to take and must be excluded by
-  an integrability guard.  The textbook object is instead \<open>[0,\<infinity>]\<close>-valued: for measurable
-  \<open>g\<close> the quantity \<open>(\<integral>\<bar>g\<bar>\<^sup>p)\<^sup>1\<^sup>/\<^sup>p\<close> always has a value, namely \<open>\<infinity>\<close> when the integral
-  diverges.  \<open>Lp_enorm\<close> below is that object.
-
-  Note that moving to \<^typ>\<open>ennreal\<close> removes the need to exclude \<^emph>\<open>divergence\<close> but
-  \<^bold>\<open>not\<close> the need to exclude \<^emph>\<open>non-measurability\<close>: \<^const>\<open>nn_integral\<close> is total, but on a
-  non-measurable argument it returns the lower integral, which may be finite and small, so
-  a bound \<open>\<dots> < \<epsilon>\<close> could again hold for the wrong reason.  The guard therefore remains --
-  but it weakens from integrability to measurability.
+  The extended-real \<open>L\<^sup>p\<close> norm, which is \<open>\<infinity>\<close> when the integral diverges. It still
+  requires measurability, because the lower integral of a non-measurable function may be small.
 \<close>
 
 subsection \<open>A real power on \<^typ>\<open>ennreal\<close>\<close>
 
 text \<open>
-  \<^typ>\<open>ennreal\<close> carries no \<open>powr\<close> instance -- there is no \<open>ln\<close> instance to build one on --
-  so the outer \<open>p\<close>-th root has to be supplied here.  Only positive exponents occur below
-  (\<open>r = 1/p\<close> with \<open>p \<ge> 1\<close>), and \<open>\<infinity>\<close> is sent to \<open>\<infinity>\<close> accordingly.
+  \<^typ>\<open>ennreal\<close> has no \<open>powr\<close>, so the positive real powers used below are defined here.
 \<close>
 
 (* Powers of extended nonnegative reals, with top to every power equal to top. *)
@@ -637,11 +626,7 @@ qed
 
 subsection \<open>Agreement with the real-valued seminorm\<close>
 
-text \<open>
-  On integrable arguments -- the only regime in which \<^const>\<open>Lp_seminorm\<close> is used -- the two
-  agree.  This is the bridge that lets H\"older and Minkowski, proved above in \<^typ>\<open>real\<close>,
-  be reused for \<^const>\<open>Lp_enorm\<close> without being restated.
-\<close>
+text \<open>On integrable arguments the two norms agree.\<close>
 
 (* For integrable |g|^p the extended norm is the seminorm. *)
 lemma Lp_enorm_eq_seminorm:
@@ -663,11 +648,7 @@ qed
 
 subsection \<open>Measurability of \<open>\<bar>h\<bar> powr p\<close>\<close>
 
-text \<open>
-  The \<open>L\<^sup>p\<close> statements are phrased through the integrand \<open>\<bar>h x\<bar> powr p\<close>, so its
-  measurability is needed in most measure-theoretic steps.  \<open>powr\<close> is continuous
-  away from a zero base, which the hypothesis \<open>0 < p\<close> rules out as a discontinuity.
-\<close>
+text \<open>Measurability of \<open>\<bar>h x\<bar> powr p\<close>.\<close>
 
 (* Measurability of |h|^p. *)
 lemma abs_powr_measurable:
@@ -690,14 +671,7 @@ qed
 
 subsection \<open>Affine invariance of the Bochner integral over \<open>lborel\<close>\<close>
 
-text \<open>
-  HOL-Analysis states affine invariance of Lebesgue measure only as the measure-space identity
-  \<open>lborel_affine\<close>.  The three Bochner-integral consequences below -- pure scaling, pure
-  translation, and reflection-plus-translation -- are what the mollifier construction of
-  \<^file>\<open>Mollifiers.thy\<close> uses, to move between \<open>\<integral>\<rho>\<^sub>k(x)\<close>, \<open>\<integral>\<rho>\<^sub>k(c+x)\<close> and
-  \<open>\<integral>\<rho>\<^sub>k(t-x)\<close>.  They are dimension-generic and involve nothing but the measure, so they
-  belong here rather than beside the construction that consumes them.
-\<close>
+text \<open>The Bochner integral under scaling, translation, and reflection, used by the mollifier.\<close>
 
 (* The Lebesgue integral under scaling. *)
 lemma lborel_integral_scaleR_euclidean:

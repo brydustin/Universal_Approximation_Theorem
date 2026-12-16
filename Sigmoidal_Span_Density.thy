@@ -5,19 +5,12 @@ theory Sigmoidal_Span_Density
 begin
 
 text \<open>
-  Theorem 2.1 (\<^file>\<open>Universal_Approximation_1d.thy\<close>) is quantitative, which makes it
-  harder to recognize as the Universal Approximation Theorem in its familiar form.  This
-  theory adds the classical reading alongside it: the functions built from a bounded
-  sigmoidal activation are dense in \<open>C[a,b]\<close> for the supremum norm, which is the shape of
-  Cybenko's statement~\cite{Cybenko}.  Nothing here is a numbered result of
-  Costarelli and Spigler; it is a restatement of their Theorem 2.1, recorded because what
-  their theorem adds over density is precisely that the witness is written down.
+  Theorem 2.1 read as density: the finite sums of affinely reparametrized copies of a
+  bounded sigmoidal \<open>\<sigma>\<close> are dense in \<open>C[a,b]\<close>, as in Cybenko's statement.
 \<close>
 
 text \<open>
-  The set of finite linear combinations of affinely reparametrized copies of an
-  activation \<open>\<sigma>\<close> -- Cybenko's \<open>\<Sigma>(\<sigma>)\<close>.  The network \<^const>\<open>G_network\<close> of equation (2.2)
-  is already of this shape, with a common slope \<open>w\<^sub>k \<equiv> w\<close> and shifts \<open>\<theta>\<^sub>k = -w x\<^sub>k\<close>.
+  The span \<open>\<Sigma>(\<sigma>)\<close> of the affinely reparametrized copies of \<open>\<sigma>\<close>.
 \<close>
 (* Density reading of Theorem 2.1; not a separately numbered paper result. *)
 definition sigmoidal_span :: "(real \<Rightarrow> real) \<Rightarrow> (real \<Rightarrow> real) set" where
@@ -25,14 +18,8 @@ definition sigmoidal_span :: "(real \<Rightarrow> real) \<Rightarrow> (real \<Ri
      {g. \<exists>(n::nat) c w \<theta>. \<forall>x. g x = (\<Sum>k<n. c k * \<sigma> (w k * x + \<theta> k))}"
 
 text \<open>
-  Equation (2.2) as an element of the span: index \<open>0\<close> carries the boundary term
-  \<open>f a \<cdot> \<sigma>(w(x - x\<^sub>0))\<close> and index \<open>j \<in> {1..N}\<close> carries the paper's index \<open>k = j+1\<close>.
-\<close>
-text \<open>
-  The two coefficient families of equation (2.2), written as functions of a single index
-  \<open>k \<in> {0..N}\<close>: index \<open>0\<close> carries the boundary term and index \<open>k > 0\<close> carries the paper's
-  index \<open>k+1\<close>.  Naming them makes the network's weights first-class, which is what any
-  structural (as opposed to functional) presentation of the network needs.
+  The coefficients of equation (2.2) as functions of one index \<open>k \<in> {0..N}\<close>: index \<open>0\<close> is
+  the boundary term and index \<open>k > 0\<close> is the source's index \<open>k + 1\<close>.
 \<close>
 (* Equation (2.2): the output weights, as a function of the hidden-unit index. *)
 definition cs_coeff :: "(real \<Rightarrow> real) \<Rightarrow> real \<Rightarrow> real \<Rightarrow> nat \<Rightarrow> nat \<Rightarrow> real" where
@@ -46,10 +33,7 @@ definition cs_bias :: "real \<Rightarrow> real \<Rightarrow> real \<Rightarrow> 
      (if k = 0 then - w * (unif_part a b N ! 0)
       else - w * (unif_part a b N ! (k+1)))"
 
-text \<open>
-  Equation (2.2) as a single sum of affinely reparametrized copies of \<open>\<sigma>\<close>, with a common
-  slope \<open>w\<close>.  This is the form every structural reading of the network goes through.
-\<close>
+text \<open>Equation (2.2) as one sum with a common slope \<open>w\<close>.\<close>
 (* Equation (2.2), reindexed: one sum over the hidden units. *)
 lemma G_network_as_sum:
   "G_network \<sigma> f a b N w x =
@@ -72,10 +56,7 @@ proof -
     unfolding G_network_def xs_def by simp
 qed
 
-text \<open>
-  Equation (2.2) as an element of the span: read off \<open>G_network_as_sum\<close>, with the common
-  slope \<open>w\<^sub>k \<equiv> w\<close>.
-\<close>
+text \<open>Equation (2.2) is an element of the span.\<close>
 (* Auxiliary for the density reading of Theorem 2.1. *)
 lemma G_network_in_span:
   "G_network \<sigma> f a b N w \<in> sigmoidal_span \<sigma>"
@@ -84,11 +65,7 @@ lemma G_network_in_span:
             exI[where x="\<lambda>_::nat. w"] exI[where x="cs_bias w a b N"])
      (simp add: G_network_as_sum)
 
-text \<open>
-  Theorem 2.1, read as density: \<open>\<Sigma>(\<sigma>)\<close> is dense in \<open>C[a,b]\<close> for the supremum norm.
-  This is the classical Cybenko-style statement; what Theorem 2.1 adds over it is
-  that the witness is written down.
-\<close>
+text \<open>Theorem 2.1 as density in \<open>C[a,b]\<close>.\<close>
 (* Density reading of Theorem 2.1. *)
 theorem sigmoidal_span_dense:
   fixes \<sigma> f :: "real \<Rightarrow> real"

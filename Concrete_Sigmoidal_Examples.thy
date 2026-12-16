@@ -5,14 +5,8 @@ theory Concrete_Sigmoidal_Examples
 begin
 
 text \<open>
-  This theory formalizes the first part of Section 6 of Costarelli and Spigler
-  ~\cite{CostarelliSpigler}, Corollary 6.1: the logistic function \<open>\<sigma>(x)=(1+e\<^sup>-\<^sup>x)\<^sup>-\<^sup>1\<close> is
-  exactly the \<open>sigmoid\<close> already fixed throughout this whole development
-  (theory \<open>Sigmoid_Definition\<close>, \<open>sigmoid x = exp x / (1 + exp x) = inverse (1 + exp(-x))\<close> by
-  \<open>sigmoid_alt_def\<close>), so Theorem 2.1 applies to it directly once it is shown to be a bounded
-  sigmoidal function -- \<open>sigmoidal\<close> is already available (\<open>sigmoid_is_sigmoidal\<close>, theory
-  \<open>Asymptotic_Qualitative_Properties\<close>); only boundedness remains, immediate from
-  \<open>sigmoid_range\<close> (\<open>0 < sigmoid x < 1\<close> for every \<open>x\<close>).
+  Section 6 of the source: the logistic and Gompertz functions, and the Heaviside function,
+  are bounded sigmoidal functions, with explicit saturation thresholds.
 \<close>
 (* Auxiliary for Corollaries 6.1-6.2; not separately numbered. *)
 lemma sigmoid_is_bounded_function: "bounded_function sigmoid"
@@ -26,15 +20,8 @@ proof (intro bdd_aboveI)
 qed
 
 text \<open>
-  Before Corollary 6.1 the paper isolates an explicit form of Lemma 2.1
-  (\<open>sigmoidal_saturated\<close>, theory \<open>Sigmoidal_Functions\<close>) for the logistic function: for \<open>N>2\<close>
-  the threshold \<open>\<omega>\<close>, which that lemma only asserts to exist, can be written down as
-  \<open>\<omega> = (1/h)\<sqdot>ln(N-1)\<close>, and the saturation error is exactly \<open>1/N\<close> rather than an arbitrary
-  \<open>\<epsilon>\<close>. This is the fact used (with a fixed \<open>N\<close>, not an \<open>\<epsilon>\<close>-driven one) to write down the
-  concrete network in Corollary 6.1. Both directions reduce to the same algebra: for
-  \<open>t>ln(N-1)\<close>, \<open>e\<^sup>-\<^sup>t<1/(N-1)\<close>, and \<open>1-\<sigma>(t) = e\<^sup>-\<^sup>t/(1+e\<^sup>-\<^sup>t) < 1/N\<close> exactly when
-  \<open>(N-1)e\<^sup>-\<^sup>t<1\<close>, which is the same inequality; the lower-tail case is the mirror image via
-  \<open>\<sigma>(-t) = 1-\<sigma>(t)\<close> (\<open>sigmoid_symmetry\<close>).
+  For the logistic function, the saturation of Lemma 2.1 holds with tolerance \<open>1/N\<close> for
+  \<open>t > ln(N-1)\<close>.
 \<close>
 (* Auxiliary for Corollaries 6.1-6.2; not separately numbered. *)
 lemma sigmoid_saturation_upper:
@@ -94,10 +81,7 @@ proof -
 qed
 
 text \<open>
-  Bundling both directions with the paper's own explicit threshold
-  \<open>\<omega> := (1/h)\<sqdot>ln(N-1)\<close> (for a mesh width \<open>h>0\<close> and node \<open>x_k\<close>): this is the concrete,
-  \<open>N\<close>-driven counterpart of \<open>sigmoidal_saturated\<close> used implicitly in
-  Corollary 6.1's statement of \<open>G_Nf\<close> with the specific weight \<open>w \<ge> (N/(b-a))\<sqdot>ln(N-1)\<close>.
+  Both tails at the threshold \<open>\<omega> = (1/h) ln(N-1)\<close>, as in the weight of Corollary 6.1.
 \<close>
 (* Section 6: explicit logistic threshold preceding Corollary 6.1 (unnumbered). *)
 lemma logistic_step_saturation:
@@ -154,18 +138,12 @@ proof -
 qed
 
 text \<open>
-  The second family of Section 6, the Gompertz sigmoids (6.1), \<open>\<sigma>\<^sub>\<alpha>\<^sub>\<beta>(x)=e\<^sup>-\<^sup>\<alpha>\<^sup>e\<^sup>-\<^sup>\<beta>\<^sup>x\<close> for
-  \<open>\<alpha>,\<beta>>0\<close>: unlike \<open>sigmoid\<close>, this is genuinely new work (the project never fixed a Gompertz
-  function anywhere), so both \<open>sigmoidal\<close> and boundedness are proved from scratch here.
+  The Gompertz functions (6.1), \<open>\<sigma>\<^sub>\<alpha>\<^sub>\<beta>(x) = e\<^sup>-\<^sup>\<alpha>\<^sup>e\<^sup>-\<^sup>\<beta>\<^sup>x\<close> for \<open>\<alpha>, \<beta> > 0\<close>.
 \<close>
 (* Equation (6.1): Gompertz sigmoidal function. *)
 definition sigmoid_gompertz :: "real \<Rightarrow> real \<Rightarrow> real \<Rightarrow> real" where
   "sigmoid_gompertz \<alpha> \<beta> x = exp (- \<alpha> * exp (- \<beta> * x))"
 
-text \<open>
-  \<open>\<sigma>\<^sub>\<alpha>\<^sub>\<beta>(x) \<longrightarrow> 1\<close> as \<open>x \<longrightarrow> \<infinity>\<close>: \<open>-\<beta>x \<longrightarrow> -\<infinity>\<close> (since \<open>\<beta>>0\<close>), so \<open>e\<^sup>-\<^sup>\<beta>\<^sup>x \<longrightarrow> 0\<close>
-  (\<open>exp_at_bot\<close>), so \<open>-\<alpha> e\<^sup>-\<^sup>\<beta>\<^sup>x \<longrightarrow> 0\<close>, so \<open>\<sigma>\<^sub>\<alpha>\<^sub>\<beta>(x)=exp(\<dots>) \<longrightarrow> exp 0 = 1\<close>.
-\<close>
 (* Auxiliary for Corollaries 6.1-6.2; not separately numbered. *)
 lemma gompertz_tendsto_1_at_top:
   fixes \<alpha> \<beta> :: real
@@ -188,10 +166,6 @@ proof -
     unfolding sigmoid_gompertz_def by simp
 qed
 
-text \<open>
-  \<open>\<sigma>\<^sub>\<alpha>\<^sub>\<beta>(x) \<longrightarrow> 0\<close> as \<open>x \<longrightarrow> -\<infinity>\<close>: \<open>-\<beta>x \<longrightarrow> \<infinity>\<close>, so \<open>e\<^sup>-\<^sup>\<beta>\<^sup>x \<longrightarrow> \<infinity>\<close> (\<open>exp_at_top\<close>), so
-  \<open>-\<alpha> e\<^sup>-\<^sup>\<beta>\<^sup>x \<longrightarrow> -\<infinity>\<close>, so \<open>\<sigma>\<^sub>\<alpha>\<^sub>\<beta>(x)=exp(\<dots>) \<longrightarrow> 0\<close> (\<open>exp_at_bot\<close> again, one level up).
-\<close>
 (* Auxiliary for Corollaries 6.1-6.2; not separately numbered. *)
 lemma gompertz_tendsto_0_at_bot:
   fixes \<alpha> \<beta> :: real
@@ -222,10 +196,6 @@ lemma gompertz_is_sigmoidal:
   unfolding sigmoidal_def
   using gompertz_tendsto_1_at_top[OF assms] gompertz_tendsto_0_at_bot[OF assms] by blast
 
-text \<open>
-  \<open>0 < \<sigma>\<^sub>\<alpha>\<^sub>\<beta>(x) < 1\<close> for every \<open>x\<close>, exactly as for \<open>sigmoid\<close> (\<open>sigmoid_range\<close>): \<open>exp\<close> is always
-  positive, and \<open>-\<alpha> e\<^sup>-\<^sup>\<beta>\<^sup>x < 0\<close> since \<open>\<alpha> > 0\<close> and \<open>e\<^sup>-\<^sup>\<beta>\<^sup>x > 0\<close>, so \<open>\<sigma>\<^sub>\<alpha>\<^sub>\<beta>(x) = exp(\<dots>) < exp 0 = 1\<close>.
-\<close>
 (* Auxiliary for Corollaries 6.1-6.2; not separately numbered. *)
 lemma gompertz_range:
   assumes "\<alpha> > 0"
@@ -254,12 +224,8 @@ proof (intro bdd_aboveI)
 qed
 
 text \<open>
-  The Gompertz analogue of \<open>logistic_step_saturation\<close>, from the paper's preamble to
-  Corollary 6.2. Unlike the logistic function, \<open>\<sigma>\<^sub>\<alpha>\<^sub>\<beta>\<close> is \<^emph>\<open>not\<close> symmetric
-  (\<open>\<sigma>\<^sub>\<alpha>\<^sub>\<beta>(-t) \<noteq> 1-\<sigma>\<^sub>\<alpha>\<^sub>\<beta>(t)\<close> in general, unlike \<open>sigmoid_symmetry\<close>), so the two directions need
-  two independent threshold computations rather than one plus a reflection. Both reduce to the
-  same two-step algebra: solve \<open>\<sigma>\<^sub>\<alpha>\<^sub>\<beta>(t) > c\<close> (or \<open>< c\<close>) for \<open>t\<close> by peeling the two nested
-  exponentials with \<open>ln\<close>, in reverse order.
+  The Gompertz analogue of \<open>logistic_step_saturation\<close>. The Gompertz function is not
+  symmetric, so each tail has its own threshold.
 \<close>
 (* Auxiliary for Corollaries 6.1-6.2; not separately numbered. *)
 lemma gompertz_saturation_upper:
@@ -346,10 +312,6 @@ proof -
     using gompertz_range[OF \<alpha>_pos, of \<beta> t] by simp
 qed
 
-text \<open>
-  Bundling both directions with an explicit threshold, exactly as \<open>logistic_step_saturation\<close>
-  does for the logistic family.
-\<close>
 (* Section 6: sufficient Gompertz threshold preceding Corollary 6.2 (unnumbered). *)
 lemma gompertz_step_saturation:
   fixes h w xk x :: real and N :: nat
@@ -387,18 +349,8 @@ proof -
 qed
 
 text \<open>
-  A third example, of a different kind.  The logistic and Gompertz sigmoids are both smooth;
-  \<^const>\<open>heaviside\<close> is the discontinuous one, and it is what shows that the hypothesis the
-  \<open>L\<^sup>p\<close> theorems carry -- \<open>\<sigma> \<in> borel_measurable borel\<close> -- is genuinely weaker than the
-  \<open>continuous_on UNIV \<sigma>\<close> they used to carry, rather than a cosmetic restatement.
-
-  The paper assumes only that \<open>\<sigma>\<close> is a bounded sigmoidal function.  That is too weak for an
-  \<open>L\<^sup>p\<close> statement to have content, since a bounded sigmoidal built from a non-measurable set
-  makes the network non-measurable (see the discussion at \<open>Lp_norm\<close> in
-  \<^file>\<open>Lp_Approximation.thy\<close>); measurability is the minimal repair, and \<^const>\<open>heaviside\<close>
-  shows it is a repair rather than an over-correction: it is admitted here, and was not
-  admitted under continuity.  \<open>heaviside_is_sigmoidal\<close> is proved in
-  \<^file>\<open>Asymptotic_Qualitative_Properties.thy\<close>.
+  The Heaviside function is bounded, sigmoidal, and Borel measurable but not continuous, so
+  the \<open>L\<^sup>p\<close> theorems apply to it.
 \<close>
 
 (* Auxiliary for Corollaries 6.1-6.2; not separately numbered. *)
@@ -416,11 +368,6 @@ proof -
   then show ?thesis unfolding eq .
 qed
 
-text \<open>
-  \<^const>\<open>heaviside\<close> is not continuous, so it does \<^emph>\<open>not\<close> satisfy the hypothesis the \<open>L\<^sup>p\<close>
-  theorems previously carried.  Continuity at \<open>0\<close> would force a \<open>\<delta>\<close> for \<open>\<epsilon> = 1/2\<close>, but
-  \<open>-\<delta>/2\<close> is within \<open>\<delta>\<close> of \<open>0\<close> while its value differs from \<open>heaviside 0 = 1\<close> by exactly \<open>1\<close>.
-\<close>
 (* Auxiliary for Corollaries 6.1-6.2; not separately numbered. *)
 lemma heaviside_not_continuous: "\<not> continuous_on UNIV heaviside"
 proof
@@ -440,10 +387,7 @@ proof
   ultimately show False by simp
 qed
 
-text \<open>
-  Theorem 3.1 for the Heaviside step function.  This is not provable from the hypotheses the
-  \<open>L\<^sup>p\<close> theorems carried before the weakening, by \<open>heaviside_not_continuous\<close>.
-\<close>
+text \<open>Theorem 3.1 for the Heaviside function.\<close>
 (* Theorem 3.1 specialized to the unnumbered Heaviside example in Section 6. *)
 corollary heaviside_Lp_approximation_theorem:
   fixes f :: "real \<Rightarrow> real" and p \<epsilon> :: real

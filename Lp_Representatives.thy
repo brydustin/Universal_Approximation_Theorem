@@ -5,18 +5,9 @@ theory Lp_Representatives
 begin
 
 text \<open>
-  The final form of the two general \<open>L\<^sup>p\<close> theorems: the target is assumed only measurable for
-  the completed Lebesgue measure on its own domain, and only \<open>L\<^sup>p\<close> there.  No global Borel
-  representative and no continuity is assumed of it, and the activation is assumed only Borel
-  measurable.
-
-  Both are read off the constructive theorems of \<^file>\<open>Mollifier_Networks.thy\<close> by instantiating
-  the mollifier index.  Those theorems produce, for every large enough \<open>k\<close>, a network whose
-  coefficients are the mollifier integrals of (3.4); taking any one such \<open>k\<close> and reading the
-  network back through \<open>mollifier_network_eq\<close> exhibits it as the Theorem 3.1 network of the
-  continuous function \<^const>\<open>mollified_target\<close>, which is what the existential statements below
-  assert.  The paper's own construction therefore \<^emph>\<open>is\<close> the proof of the existential forms,
-  rather than an alternative to them.
+  Theorems 3.2 and 5.4 for a target that is only Lebesgue measurable and in \<open>L\<^sup>p\<close> on its
+  domain, with a Borel measurable activation. They are read off the constructive theorems of
+  \<^file>\<open>Mollifier_Networks.thy\<close> by fixing the mollifier index.
 \<close>
 
 (* Theorem 3.2: arbitrary Lebesgue Lp targets on the interval; measurable activation. *)

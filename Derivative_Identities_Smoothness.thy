@@ -11,39 +11,6 @@ text \<open>
   every occurrence below is written out as \<open>(deriv ^^ n) f\<close>.
 \<close>
 
-text \<open>
-  Second derivative:
-  The second derivative of the sigmoid function \(\sigma\) can be written as
-  \[
-    \sigma''(x) = \sigma(x)\,(1 - \sigma(x))\,(1 - 2\,\sigma(x)).
-  \]
-  This identity is useful when analysing the curvature of \(\sigma\),
-  particularly in optimisation problems.
-\<close>
-
-(* Supplementary logistic derivative identity for Section 6; no separate paper label. *)
-lemma sigmoid_second_derivative:
-  shows "(deriv ^^ 2) sigmoid (x::real) = sigmoid x * (1 - sigmoid x) * (1 - 2 * sigmoid x)"
-proof - 
-  have "(deriv ^^ 2) sigmoid x =  deriv ((\<lambda>w. deriv sigmoid w)) x"
-    by (simp add: second_derivative_alt_def)
-  also have "... = deriv ((\<lambda>w. (\<lambda>a. sigmoid a) w * (((\<lambda>u.1) - (\<lambda>v. sigmoid v)) w ))) x"
-    by (simp add: sigmoid_derivative)
-  also have "... = sigmoid x * (deriv ((\<lambda>u.1) - (\<lambda>v. sigmoid v)) x) + deriv (\<lambda>a. sigmoid a) x * ((\<lambda>u.1) - (\<lambda>v. sigmoid v)) x"
-    by (rule deriv_mult,
-        simp add: sigmoid_differentiable',
-        simp add: Derivative.field_differentiable_diff sigmoid_differentiable')
-  also have "... = sigmoid x * (deriv (\<lambda>y. 1 - sigmoid y) x) + deriv (\<lambda>a. sigmoid a) x * ((\<lambda>u.1) - (\<lambda>v. sigmoid v)) x"
-    by (meson minus_apply)
-  also have "... = sigmoid x * (deriv (\<lambda>y. 1 - sigmoid y) x) + deriv (\<lambda>a. sigmoid a) x * (\<lambda>y. 1 - sigmoid y) x"
-    by simp
-  also have "... = sigmoid x * sigmoid x * (sigmoid x -1) + sigmoid x * (1 - sigmoid x) * (1 - sigmoid x)"
-    by (simp add: deriv_one_minus_sigmoid sigmoid_derivative)
-  also have "... = sigmoid x * (1 - sigmoid x) * (1 - 2 * sigmoid x)"
-    by (simp add: right_diff_distrib)
-  finally show ?thesis.
-qed
-
 (*Reference: https://eecs.ceas.uc.edu/~minaiaa/papers/minai_sigmoids_NN93.pdf 
              https://analyticphysics.com/Mathematical%20Methods/Multiple%20Derivatives%20of%20the%20Sigmoid%20Function.htm *)
 
@@ -128,31 +95,6 @@ proof -
   qed
   then show ?thesis
      using nth_derivative_sigmoid by presburger 
-qed
-
-(* Supplementary logistic derivative identity for Section 6; no separate paper label. *)
-corollary next_deriviative_sigmoid: "((deriv ^^ n) sigmoid has_real_derivative (deriv ^^ (Suc n)) sigmoid x) (at (x::real))"
-  by (simp add: DERIV_deriv_iff_real_differentiable nth_derivative_sigmoid_differentiable)
-
-(* Supplementary logistic derivative identity for Section 6; no separate paper label. *)
-corollary deriv_sigmoid_has_deriv: "(deriv sigmoid has_real_derivative deriv (deriv sigmoid) x) (at (x::real))"
-proof -
-  have "\<forall>f. (deriv ^^ (Suc 0)) f = deriv f"
-    using first_derivative_alt_def by simp
-  then show ?thesis
-    by (metis (no_types) DERIV_deriv_iff_real_differentiable nth_derivative_sigmoid_differentiable)
-qed
-
-(* Supplementary logistic derivative identity for Section 6; no separate paper label. *)
-corollary sigmoid_second_derivative':
-  "(deriv sigmoid has_real_derivative (sigmoid x * (1 - sigmoid x) * (1 - 2 * sigmoid x))) (at (x::real))"
-proof -
-  have eq1: "(deriv ^^ 2) (sigmoid::real \<Rightarrow> real) = deriv (deriv sigmoid)"
-    by (rule second_derivative_alt_def)
-  have val_eq: "deriv (deriv sigmoid) x = sigmoid x * (1 - sigmoid x) * (1 - 2 * sigmoid x)"
-    using eq1 sigmoid_second_derivative by metis
-  show ?thesis
-    by (subst val_eq[symmetric], rule deriv_sigmoid_has_deriv)
 qed
 
 text \<open>

@@ -4,7 +4,8 @@
 #   tools/build_hermitian.sh AFP_THYS HFC_DIR [ISABELLE]
 #
 # AFP_THYS  the "thys" directory of the Archive of Formal Proofs
-# HFC_DIR   the directory of the entry Hermitian_Functional_Calculus
+# HFC_DIR   the directory of the entry Hermitian_Functional_Calculus (in the AFP since
+#           24 October 2026, so AFP_THYS/Hermitian_Functional_Calculus in a newer snapshot)
 # ISABELLE  the isabelle executable (default: isabelle)
 #
 # The AFP contains an older entry whose session is also called

@@ -98,10 +98,6 @@ qed
 
 subsection \<open>Density\<close>
 
-(* Auxiliary: truncating a value to [-B, B] moves it towards zero. *)
-lemma clip_abs_diff_le: "0 \<le> B \<Longrightarrow> \<bar>max (- B) (min B t) - t\<bar> \<le> \<bar>t\<bar>"
-  for B t :: real by (auto simp: max_def min_def)
-
 (* Auxiliary: truncation to [-B, B] is 1-Lipschitz and fixes the values in [-B, B]. *)
 lemma clip_abs_diff_le_of_bounded: "\<bar>s\<bar> \<le> B \<Longrightarrow> \<bar>s - max (- B) (min B t)\<bar> \<le> \<bar>s - t\<bar>"
   for B s t :: real by (auto simp: max_def min_def)
@@ -161,7 +157,7 @@ proof -
     ultimately show ?thesis unfolding T_def by (rule borel_measurable_times)
   qed
   have Tdom: "\<bar>T n x - f x\<bar> \<le> \<bar>f x\<bar>" for n x
-    unfolding T_def by (cases "x \<in> cball 0 (real n)") (auto intro: clip_abs_diff_le)
+    unfolding T_def by (cases "x \<in> cball 0 (real n)") auto
   have Tlim: "(\<lambda>n. \<bar>T n x - f x\<bar> powr p) \<longlonglongrightarrow> 0" for x
   proof (rule tendsto_eventually)
     obtain n0 :: nat where n0: "max (norm x) \<bar>f x\<bar> \<le> real n0" using real_arch_simple by blast

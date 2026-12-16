@@ -37,20 +37,6 @@ definition forward_diff :: "(real \<Rightarrow> real) \<Rightarrow> real list \<
   "forward_diff f xs h j k =
      (1 / h^j) * (\<Sum>v\<in>{0..j}. (real (j choose v)) * (-1)^v * f (xs ! (k + j - v)))"
 
-(* Check of the definition: order zero is the sample. *)
-lemma forward_diff_zero: "forward_diff f xs h 0 k = f (xs ! k)"
-  unfolding forward_diff_def by simp
-
-(* Check of the definition: order one is the difference quotient. *)
-lemma forward_diff_one: "forward_diff f xs h 1 k = (f (xs ! (k + 1)) - f (xs ! k)) / h"
-proof -
-  have "(\<Sum>v\<in>{0..1::nat}. (real (1 choose v)) * (-1)^v * f (xs ! (k + 1 - v)))
-      = f (xs ! (k + 1)) - f (xs ! k)"
-    by (simp add: sum.atLeast0_atMost_Suc)
-  then show ?thesis
-    unfolding forward_diff_def by simp
-qed
-
 (* Equation (4.3): the network that approximates the derivative of order j. *)
 definition Gj_network :: "(real \<Rightarrow> real) \<Rightarrow> (real \<Rightarrow> real) \<Rightarrow> real list \<Rightarrow> real \<Rightarrow> nat \<Rightarrow> nat \<Rightarrow> real \<Rightarrow> real \<Rightarrow> real" where
   "Gj_network \<sigma> f xs h N j w x =

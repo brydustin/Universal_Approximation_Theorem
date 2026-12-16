@@ -73,11 +73,6 @@ lemma paper_5_2_counterexample_error:
       spike_activation_negative_norm vec_eq_iff atLeastAtMostSuc_conv numeral_3_eq_3
       fun_eq_iff all_bool_eq)
 
-(* Audit of Theorem 5.2: the target is continuous on the paper's square. *)
-lemma paper_5_2_target_continuous:
-  "continuous_on {z :: (real,bool) vec. \<forall>r. z$r \<in> {0..1}} (\<lambda>z. 10*z$True)"
-  by (intro continuous_intros)
-
 (* Audit of Theorem 5.2: the target is Hoelder of order one with constant L = 10. *)
 lemma paper_5_2_target_holder:
   fixes x y :: "(real,bool) vec"

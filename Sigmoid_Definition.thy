@@ -91,38 +91,7 @@ qed
 lemma sigmoid_at_zero: "sigmoid (0::real) = 1/2"
   by (simp add: sigmoid_def)
 
-(* Supplementary logistic-function property for Section 6; no separate paper label. *)
-lemma sigmoid_left_dom_range:
-  assumes "(x::real) < 0"
-  shows "sigmoid x < 1/2"
-  using assms sigmoid_at_zero sigmoid_strictly_increasing by moura
-
-(* Supplementary logistic-function property for Section 6; no separate paper label. *)
-lemma sigmoid_right_dom_range:
-  assumes "(x::real) > 0"
-  shows "sigmoid x > 1/2"
-  using assms sigmoid_at_zero sigmoid_strictly_increasing by moura
-
-
-
-
 subsection \<open>Differentiability and Derivative Identities\<close>
-text \<open>
-  Derivative:
-  The derivative of the sigmoid function can be expressed in terms of itself:
-  \[
-    \sigma'(x) = \sigma(x)\,(1 - \sigma(x)).
-  \]
-  This identity is central to backpropagation for weight updates in neural
-  networks, since it shows the derivative depends only on \(\sigma(x)\),
-  simplifying optimisation computations.
-\<close>
-
-
-(* Supplementary logistic-function property for Section 6; no separate paper label. *)
-lemma uminus_derive_minus_one: "(uminus has_derivative (*) (-1 :: real)) (at a within A)"
-  by (rule has_derivative_eq_rhs, (rule derivative_intros)+, fastforce)
-
 (* Supplementary logistic-function property for Section 6; no separate paper label. *)
 lemma sigmoid_differentiable: 
   "(\<lambda>x::real. sigmoid x) differentiable_on UNIV"
@@ -184,17 +153,6 @@ qed
 (* Supplementary logistic-function property for Section 6; no separate paper label. *)
 lemma  sigmoid_derivative': "(sigmoid has_real_derivative (sigmoid x * (1 - sigmoid x))) (at (x::real))"
   by (metis field_differentiable_derivI sigmoid_derivative sigmoid_differentiable')
-
-(* Supplementary logistic-function property for Section 6; no separate paper label. *)
-lemma deriv_one_minus_sigmoid:
-  "deriv (\<lambda>y::real. 1 - sigmoid y) x = sigmoid x * (sigmoid x - 1)"
-  apply (subst deriv_diff)
-    apply simp
-  apply (simp only: sigmoid_differentiable')
-  apply (simp add: sigmoid_derivative vector_space_over_itself.scale_right_diff_distrib)  
-  done
-  
-
 
 subsection \<open>Logit, Softmax, and the Tanh Connection\<close>
 
@@ -282,20 +240,6 @@ lemma strict_mono_sigmoid: "strict_mono (sigmoid :: real \<Rightarrow> real)"
 lemma sigmoid_less_iff: "sigmoid (x::real) < sigmoid y \<longleftrightarrow> x < y"
   by (simp add: strict_mono_less strict_mono_sigmoid)
 
-(* Supplementary logistic-function property for Section 6; no separate paper label. *)
-lemma sigmoid_le_iff: "sigmoid (x::real) \<le> sigmoid y \<longleftrightarrow> x \<le> y"
-  by (simp add: strict_mono_less_eq strict_mono_sigmoid)
-
-(* Supplementary logistic-function property for Section 6; no separate paper label. *)
-lemma logit_strict_mono_on: "strict_mono_on {0<..<1} logit"
-proof (rule strict_mono_onI)
-  fix p q :: real
-  assume "p \<in> {0<..<1}" "q \<in> {0<..<1}" "p < q"
-  hence "sigmoid (logit p) < sigmoid (logit q)"
-    by (simp add: sigmoid_logit_comp)
-  thus "logit p < logit q" by (simp add: sigmoid_less_iff)
-qed
-
 text \<open>
   Topological isomorphism.  Continuity of the logit is the one ingredient that does not
   follow from the composition laws: it is proved on the open interval, where the quotient
@@ -355,33 +299,5 @@ qed
 
 definition softmax :: "real^'k \<Rightarrow> real^'k" where 
 "softmax z = (\<chi> i. exp (z $ i) / (\<Sum> j\<in>UNIV. exp (z $ j)))"  
-
-(* Section 6: hyperbolic-tangent example (unnumbered). *)
-lemma tanh_sigmoid_relationship:
-  "2 * sigmoid (2 * x::real) - 1 = tanh x"
-proof -
-  have exp_nz: "exp x \<noteq> 0"
-    by (rule exp_not_eq_zero)
-  have denom_nz: "1 + exp (- (2 * x)) \<noteq> 0"
-    using add_pos_pos[OF zero_less_one exp_gt_zero[of "- (2 * x)"]] by simp
-  have exp_prod: "exp x * exp (- (2 * x)) = exp (- x)"
-    by (simp add: mult_exp_exp)
-  have num: "exp x * (1 - exp (- (2 * x))) = exp x - exp (- x)"
-    using exp_prod by (simp only: right_diff_distrib)
-  have den: "exp x * (1 + exp (- (2 * x))) = exp x + exp (- x)"
-    using exp_prod by (simp only: distrib_left)
-  have "2 * sigmoid (2 * x) - 1 = 2 * (1 / (1 + exp (- (2 * x)))) - 1"
-    by (simp only: inverse_eq_divide sigmoid_alt_def)
-  also have "... = (2 - (1 + exp (- (2 * x)))) / (1 + exp (- (2 * x)))"
-    using denom_nz by (simp add: field_simps)
-  also have "... = (exp x * (1 - exp (- (2 * x)))) / (exp x * (1 + exp (- (2 * x))))"
-    using nonzero_mult_divide_mult_cancel_left[OF exp_nz,
-            of "1 - exp (- (2 * x))" "1 + exp (- (2 * x))"] by simp
-  also have "... = (exp x - exp (- x)) / (exp x + exp (- x))"
-    by (simp only: num den)
-  also have "... = tanh x"
-    by (simp only: tanh_altdef)
-  finally show ?thesis .
-qed
 
 end

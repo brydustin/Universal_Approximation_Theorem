@@ -2,7 +2,7 @@ chapter AFP
 
 (* Extension of the main development: Theorem 2.1 for functions of a Hermitian matrix.
 
-   The theory needs the AFP entry Hermitian_Functional_Calculus (submitted October 2026)
+   The theory needs the AFP entry Hermitian_Functional_Calculus (in the AFP since 24 October 2026)
    and, through it, Jordan_Normal_Form, QHLProver and Isabelle_Marries_Dirac.  It is a
    separate session so that the main session keeps its single AFP dependency.  Isabelle
    does not permit two sessions to share a directory, which is why this ROOT lives here.

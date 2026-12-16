@@ -18,10 +18,6 @@ definition unif_part :: "real \<Rightarrow> real \<Rightarrow> nat \<Rightarrow>
 (* For example, unif_part 0 1 4 = [-0.25, 0, 0.25, 0.5, 0.75, 1] :: real list.
    Index 0 holds the exterior node x\<^sub>-\<^sub>1, so paper index k is list index k+1. *)
 
-(* Auxiliary for equation (2.2): the endpoint list includes the exterior node. *)
-lemma length_unif_part [simp]: "length (unif_part a b N) = N+2"
-  unfolding unif_part_def by simp
-
 (* Auxiliary partition fact for Theorems 2.1, 4.1 and 5.1; not separately numbered. *)
 lemma h_pos:
   fixes a b :: real and N :: nat and h :: real

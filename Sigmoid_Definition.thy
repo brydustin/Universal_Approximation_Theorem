@@ -1,6 +1,5 @@
 theory Sigmoid_Definition
-  imports "HOL-Analysis.Analysis" "HOL-Combinatorics.Stirling"
-          "HOL-Analysis.Higher_Order_Derivatives"
+  imports "HOL-Analysis.Analysis"
 begin
 
 section \<open>Definition and Analytical Properties\<close>
@@ -199,8 +198,6 @@ lemma strict_mono_sigmoid: "strict_mono (sigmoid :: real \<Rightarrow> real)"
 (* Supplementary logistic-function property for Section 6; no separate paper label. *)
 lemma sigmoid_less_iff: "sigmoid (x::real) < sigmoid y \<longleftrightarrow> x < y"
   by (simp add: strict_mono_less strict_mono_sigmoid)
-
-text \<open>The logit is continuous on \<open>(0,1)\<close>.\<close>
 
 (* Supplementary logistic-function property for Section 6; no separate paper label. *)
 lemma sigmoid_continuous_on: "continuous_on S (sigmoid :: real \<Rightarrow> real)"

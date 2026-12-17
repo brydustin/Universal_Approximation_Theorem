@@ -1,7 +1,7 @@
 section \<open>Derivative Identities and Smoothness\<close>
 
 theory Derivative_Identities_Smoothness
-  imports Sigmoid_Definition
+  imports Sigmoid_Definition "HOL-Combinatorics.Stirling" "HOL-Analysis.Higher_Order_Derivatives"
 begin
 
 (*Reference: https://eecs.ceas.uc.edu/~minaiaa/papers/minai_sigmoids_NN93.pdf 

@@ -298,15 +298,6 @@ lemma example_h_continuous: "continuous_on S example_h"
 
 subsection \<open>The examples as instances of the theorems\<close>
 
-(* Auxiliary for Section 7: continuity of the logistic activation. *)
-lemma sigmoid_continuous_UNIV: "continuous_on UNIV (sigmoid::real \<Rightarrow> real)"
-  using smooth_sigmoid[unfolded Derivative_Identities_Smoothness.smooth_on_def, rule_format, of 0]
-  by (simp add: C0_on_def)
-
-(* Auxiliary for Section 7: the logistic activation is Borel measurable. *)
-lemma sigmoid_measurable: "(sigmoid::real \<Rightarrow> real) \<in> borel_measurable borel"
-  by (rule borel_measurable_continuous_onI[OF sigmoid_continuous_UNIV])
-
 (* Auxiliary for Example 7.1: the C^2 fact in the successor form the theorems match on. *)
 lemma example_f_C_Suc1: "C_k_on (Suc 1) example_f UNIV"
   using example_f_C2 by (simp add: numeral_2_eq_2)
@@ -348,7 +339,7 @@ proof -
     by (rule borel_measurable_lebesgue_onI[OF example_g_measurable])
   show ?thesis
     by (rule mollifier_approximation[OF sigmoid_is_sigmoidal sigmoid_is_bounded_function
-          sigmoid_measurable ab p gm example_g_Lp_integrable[OF p] e])
+          sigmoid_borel_measurable ab p gm example_g_Lp_integrable[OF p] e])
 qed
 
 text \<open>

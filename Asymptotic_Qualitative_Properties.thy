@@ -1,7 +1,7 @@
 section \<open>Asymptotic and Qualitative Properties\<close>
 
 theory Asymptotic_Qualitative_Properties
-  imports Derivative_Identities_Smoothness Sigmoidal_Functions "HOL-Real_Asymp.Real_Asymp"
+  imports Sigmoid_Definition Sigmoidal_Functions "HOL-Real_Asymp.Real_Asymp"
 begin
 subsection \<open>Limits at Infinity of Sigmoid and its Derivative\<close>
 
@@ -14,8 +14,6 @@ lemma lim_sigmoid_infinity: "((\<lambda>x::real. sigmoid x) \<longlongrightarrow
 (* Auxiliary logistic-function property for Section 6; not separately numbered. *)
 lemma lim_sigmoid_minus_infinity: "((sigmoid::real \<Rightarrow> real) \<longlongrightarrow> 0) at_bot"
   unfolding sigmoid_def[abs_def] by real_asymp
-
-subsection \<open>Curvature and Inflection\<close>
 
 subsection \<open>Monotonicity and Bounds of the First Derivative\<close>
 

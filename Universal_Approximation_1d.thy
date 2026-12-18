@@ -11,7 +11,7 @@ text \<open>
   derivative networks of Section 4 are consequences.
 \<close>
 
-(* Auxiliary for Theorem 2.1; not separately numbered. *)
+(* Auxiliary for Theorem 2.1. *)
 lemma uniform_continuity_interval:
   fixes f :: "real \<Rightarrow> real"
   assumes "continuous_on {a..b} f"
@@ -369,115 +369,6 @@ proof -
     finally show ?thesis .
   qed
   then show ?thesis using N w0 by blast
-qed
-
-subsection \<open>The parameters of the source\<close>
-
-text \<open>
-  The proof of Theorem 2.1 in the source takes \<open>\<eta>\<close> as \<open>\<epsilon>\<close> divided by the sum of the
-  supremum of \<open>f\<close>, twice the supremum of \<open>\<sigma>\<close>, and \<open>2\<close>.  It takes a modulus of continuity
-  \<open>\<delta>\<close> for \<open>\<eta>\<close>, a number \<open>N > 3\<close> with \<open>N > 2(b-a)/\<delta>\<close> and \<open>N > 1/\<eta>\<close>, and a slope whose
-  tolerance at distance \<open>h\<close> is \<open>1/N\<close>.  These choices are an instance of the error bound.
-\<close>
-(* Theorem 2.1, proof estimate: any sufficiently fine N and saturated weight work. *)
-lemma sigmoidal_approximation_fixed_parameters:
-  fixes \<sigma> f :: "real \<Rightarrow> real" and N :: nat and w \<eta> \<delta> \<epsilon> a b :: real
-  assumes bounded_sigmoidal: "bounded_function \<sigma>"
-    and a_lt_b: "a < b" and contin_f: "continuous_on {a..b} f"
-    and eta_eq: "\<eta> = \<epsilon> / (Sup ((\<lambda>x. \<bar>f x\<bar>) ` {a..b}) + 2 * Sup ((\<lambda>x. \<bar>\<sigma> x\<bar>) ` UNIV) + 2)"
-    and \<eta>_pos: "0 < \<eta>" and \<delta>_pos: "0 < \<delta>"
-    and \<delta>_prop: "\<forall>x\<in>{a..b}. \<forall>y\<in>{a..b}. \<bar>x-y\<bar> < \<delta> \<longrightarrow> \<bar>f x-f y\<bar> < \<eta>"
-    and N_defining_properties: "real N > 2*(b-a)/\<delta> \<and> N > 3 \<and> real N > 1/\<eta>"
-    and sat: "\<forall>k < N+2.
-       (\<forall>x. x - unif_part a b N ! k \<ge> (b-a)/N \<longrightarrow> \<bar>\<sigma> (w*(x-unif_part a b N ! k))-1\<bar> < 1/N) \<and>
-       (\<forall>x. x - unif_part a b N ! k \<le> -((b-a)/N) \<longrightarrow> \<bar>\<sigma> (w*(x-unif_part a b N ! k))\<bar> < 1/N)"
-  defines "xs \<equiv> unif_part a b"
-  shows "\<forall>x\<in>{a..b}. \<bar>(\<Sum>k = 2..N + 1. (f (xs N ! k) - f (xs N ! (k - 1))) * \<sigma> (w * (x - xs N ! k))) + f a * \<sigma> (w * (x - xs N ! 0)) - f x\<bar> < \<epsilon>"
-proof (intro ballI)
-  fix x assume x: "x \<in> {a..b}"
-  define Ms where "Ms = Sup ((\<lambda>x. \<bar>\<sigma> x\<bar>) ` UNIV)"
-  define Mf where "Mf = Sup ((\<lambda>x. \<bar>f x\<bar>) ` {a..b})"
-  have N3: "3 < N" and N1: "2 * (b - a) / \<delta> < real N" and N2: "1 / \<eta> < real N"
-    using N_defining_properties by auto
-  have N0: "0 < N" using N3 by simp
-  define h where "h = (b - a) / real N"
-  have hpos: "0 < h" unfolding h_def using a_lt_b N0 by simp
-  have sb: "\<bar>\<sigma> t\<bar> \<le> Ms" for t
-    unfolding Ms_def using bounded_sigmoidal unfolding bounded_function_bdd_above
-    by (intro cSUP_upper) auto
-  have Ms0: "0 \<le> Ms" using sb[of 0] by linarith
-  have bddf: "bdd_above ((\<lambda>x. \<bar>f x\<bar>) ` {a..b})"
-  proof -
-    have "compact ((\<lambda>x. \<bar>f x\<bar>) ` {a..b})"
-      by (intro compact_continuous_image continuous_intros contin_f) simp
-    then show ?thesis by (intro bounded_imp_bdd_above compact_imp_bounded)
-  qed
-  have fa: "\<bar>f a\<bar> \<le> Mf"
-    unfolding Mf_def by (rule cSUP_upper[OF _ bddf]) (use a_lt_b in simp)
-  have Mf0: "0 \<le> Mf" using fa by linarith
-  have den: "0 < Mf + 2 * Ms + 2" using Mf0 Ms0 by linarith
-  have etaD: "\<eta> = \<epsilon> / (Mf + 2 * Ms + 2)" unfolding Mf_def Ms_def by (rule eta_eq)
-  have eps: "(Mf + 2 * Ms + 2) * \<eta> = \<epsilon>" unfolding etaD using den by simp
-
-  have x1: "unif_part a b N ! 1 = a" by (rule first_element[OF h_def refl])
-  have k1: "(1::nat) < N + 2" by simp
-  have A: "\<forall>y. y - unif_part a b N ! 1 \<ge> (b-a)/N
-        \<longrightarrow> \<bar>\<sigma> (w*(y-unif_part a b N ! 1))-1\<bar> < 1/N"
-    and B: "\<forall>y. y - unif_part a b N ! 1 \<le> -((b-a)/N)
-        \<longrightarrow> \<bar>\<sigma> (w*(y-unif_part a b N ! 1))\<bar> < 1/N"
-    using sat[rule_format, OF k1] by blast+
-  have sat': "saturated \<sigma> w ((b - a) / real N) (1 / real N)"
-    unfolding saturated_def
-  proof (intro conjI allI impI)
-    fix t :: real assume t: "(b - a) / real N \<le> t"
-    show "\<bar>\<sigma> (w * t) - 1\<bar> \<le> 1 / real N"
-      using A[rule_format, of "a + t"] t unfolding x1 by simp
-  next
-    fix t :: real assume t: "t \<le> - ((b - a) / real N)"
-    show "\<bar>\<sigma> (w * t)\<bar> \<le> 1 / real N"
-      using B[rule_format, of "a + t"] t unfolding x1 by simp
-  qed
-
-  have h2: "2 * h < \<delta>"
-  proof -
-    have "2 * (b - a) < \<delta> * real N" using N1 \<delta>_pos by (simp add: field_simps)
-    then show ?thesis unfolding h_def using N0 by (simp add: field_simps)
-  qed
-  have m1: "\<bar>f u - f v\<bar> \<le> \<eta>"
-    if "u \<in> {a..b}" "v \<in> {a..b}" "\<bar>u - v\<bar> \<le> (b - a) / real N" for u v
-  proof -
-    have "\<bar>u - v\<bar> < \<delta>" using that(3) h2 hpos unfolding h_def by linarith
-    then have "\<bar>f u - f v\<bar> < \<eta>" using \<delta>_prop that(1,2) by blast
-    then show ?thesis by simp
-  qed
-  have m2: "\<bar>f u - f v\<bar> \<le> \<eta>"
-    if "u \<in> {a..b}" "v \<in> {a..b}" "\<bar>u - v\<bar> \<le> 2 * ((b - a) / real N)" for u v
-  proof -
-    have "\<bar>u - v\<bar> < \<delta>" using that(3) h2 unfolding h_def by linarith
-    then have "\<bar>f u - f v\<bar> < \<eta>" using \<delta>_prop that(1,2) by blast
-    then show ?thesis by simp
-  qed
-  have "\<bar>G_network \<sigma> f a b N w x - f x\<bar>
-      \<le> 1 / real N * (\<bar>f a\<bar> + real (N - 1) * \<eta>) + 2 * Ms * \<eta> + \<eta>"
-    by (rule G_network_error_bound[OF a_lt_b N0 sb sat' m1 m2 x])
-  then have bound: "\<bar>G_network \<sigma> f a b N w x - f x\<bar>
-      \<le> 1 / real N * \<bar>f a\<bar> + 1 / real N * (real (N - 1) * \<eta>) + 2 * Ms * \<eta> + \<eta>"
-    by (simp add: distrib_left)
-  have invN: "1 / real N < \<eta>" using N2 \<eta>_pos N0 by (simp add: field_simps)
-  have t1: "1 / real N * \<bar>f a\<bar> \<le> \<eta> * Mf"
-    using invN fa \<eta>_pos by (intro mult_mono) auto
-  have t2: "1 / real N * (real (N - 1) * \<eta>) < \<eta>"
-  proof -
-    have "real (N - 1) < real N" using N0 by simp
-    then have "real (N - 1) * \<eta> < real N * \<eta>" using \<eta>_pos by simp
-    then show ?thesis using N0 by (simp add: field_simps)
-  qed
-  have "\<bar>G_network \<sigma> f a b N w x - f x\<bar> < \<eta> * Mf + \<eta> + 2 * Ms * \<eta> + \<eta>"
-    using bound t1 t2 by linarith
-  also have "\<dots> = \<epsilon>" unfolding eps[symmetric] by (simp add: algebra_simps)
-  finally show "\<bar>(\<Sum>k = 2..N + 1. (f (xs N ! k) - f (xs N ! (k - 1))) * \<sigma> (w * (x - xs N ! k)))
-      + f a * \<sigma> (w * (x - xs N ! 0)) - f x\<bar> < \<epsilon>"
-    unfolding G_network_def xs_def .
 qed
 
 subsection \<open>Theorem 2.1\<close>

@@ -11,37 +11,6 @@ text \<open>
 \<close>
 
 text \<open>
-  Lemma 5.1 of the source, in a real normed vector space: the one hypothesis
-  \<open>\<parallel>x - p\<parallel> \<ge> h\<close> gives both saturation bounds.
-\<close>
-(* Lemma 5.1: radial saturation, generalized to normed vector spaces. *)
-lemma sigmoidal_uniform_approximation_dist:
-  fixes ps :: "'a::real_normed_vector list"
-  assumes sigmoidal_function: "sigmoidal \<sigma>"
-  assumes eps_pos: "(\<epsilon> :: real) > 0" and h_pos: "(h :: real) > 0"
-  shows "\<exists>(\<omega>::real)>0. \<forall>w\<ge>\<omega>. \<forall>k<length ps. \<forall>x::'a. norm (x - ps ! k) \<ge> h \<longrightarrow>
-           \<bar>\<sigma> (w * norm (x - ps ! k)) - 1\<bar> < \<epsilon> \<and> \<bar>\<sigma> (- w * norm (x - ps ! k))\<bar> < \<epsilon>"
-proof -
-  have e2: "0 < \<epsilon> / 2" using eps_pos by simp
-  obtain \<omega> where \<omega>: "0 < \<omega>" and sat: "\<forall>w\<ge>\<omega>. saturated \<sigma> w h (\<epsilon> / 2)"
-    using sigmoidal_saturated[OF sigmoidal_function e2 h_pos] by blast
-  have "\<bar>\<sigma> (w * norm (x - ps ! k)) - 1\<bar> < \<epsilon> \<and> \<bar>\<sigma> (- w * norm (x - ps ! k))\<bar> < \<epsilon>"
-    if w: "\<omega> \<le> w" and d: "h \<le> norm (x - ps ! k)" for w k and x :: 'a
-  proof -
-    have s: "saturated \<sigma> w h (\<epsilon> / 2)" using sat w by blast
-    have "\<bar>\<sigma> (w * norm (x - ps ! k)) - 1\<bar> \<le> \<epsilon> / 2"
-      using s d unfolding saturated_def by blast
-    moreover have "\<bar>\<sigma> (w * (- norm (x - ps ! k)))\<bar> \<le> \<epsilon> / 2"
-    proof -
-      have "- norm (x - ps ! k) \<le> - h" using d by simp
-      then show ?thesis using s unfolding saturated_def by blast
-    qed
-    ultimately show ?thesis using eps_pos by simp
-  qed
-  then show ?thesis using \<omega> by blast
-qed
-
-text \<open>
   The node of cell \<open>k r\<close> in each coordinate \<open>r \<noteq> r0\<close> and of cell \<open>j\<close> in \<open>r0\<close>.
   The list \<open>xs = unif_part a b N\<close> is offset by one from the source's indices.
 \<close>
@@ -54,7 +23,7 @@ definition grid_point :: "'n::finite \<Rightarrow> real list \<Rightarrow> ('n \
      (\<chi> r. if r = r0 then (if j = 0 then xs ! 1 else (xs ! j + xs ! (j + 1)) / 2)
            else (xs ! (k r) + xs ! (k r + 1)) / 2)"
 
-(* Auxiliary for Theorems 5.1-5.4; not separately numbered. *)
+(* Auxiliary for Theorems 5.1-5.4. *)
 lemma grid_point_other:
   assumes "r \<noteq> r0"
   shows "grid_point r0 xs k j $ r = (xs ! (k r) + xs ! (k r + 1)) / 2"
@@ -73,17 +42,17 @@ definition sigma_anchor :: "'n::finite \<Rightarrow> real list \<Rightarrow> ('n
   "sigma_anchor r0 xs k j =
      (\<chi> r. if r = r0 then (xs ! j + xs ! (j + 1)) / 2 else (xs ! (k r) + xs ! (k r + 1)) / 2)"
 
-(* Auxiliary for Theorems 5.1-5.4; not separately numbered. *)
+(* Auxiliary for Theorems 5.1-5.4. *)
 lemma sigma_anchor_r0: "sigma_anchor r0 xs k j $ r0 = (xs ! j + xs ! (j + 1)) / 2"
   unfolding sigma_anchor_def by simp
 
-(* Auxiliary for Theorems 5.1-5.4; not separately numbered. *)
+(* Auxiliary for Theorems 5.1-5.4. *)
 lemma sigma_anchor_other:
   assumes "r \<noteq> r0"
   shows "sigma_anchor r0 xs k j $ r = (xs ! (k r) + xs ! (k r + 1)) / 2"
   unfolding sigma_anchor_def using assms by simp
 
-(* Auxiliary for Theorems 5.1-5.4; not separately numbered. *)
+(* Auxiliary for Theorems 5.1-5.4. *)
 lemma sigma_anchor_eq_grid_point:
   fixes r0 :: "'n::finite" and xs :: "real list" and k :: "'n \<Rightarrow> nat" and j :: nat
   assumes "j > 0"
@@ -100,7 +69,7 @@ text \<open>
   point lies in exactly one column (\<open>in_cell_unique\<close>).
 \<close>
 definition in_column :: "'n::finite \<Rightarrow> real list \<Rightarrow> ('n \<Rightarrow> nat) \<Rightarrow> (real, 'n) vec \<Rightarrow> bool" where
-  "in_column r0 xs k z \<longleftrightarrow> (\<forall>r. r \<noteq> r0 \<longrightarrow> in_cell xs (k r) (z $ r))"
+  "in_column r0 xs k z \<longleftrightarrow> (\<forall>r. r \<noteq> r0 \<longrightarrow> (z $ r) in_cell xs (k r))"
 
 text \<open>
   The sign \<open>\<chi>\<close> of (5.1): \<open>+1\<close> if \<open>z\<close> lies in column \<open>k\<close> and \<open>z$r0 \<ge> xs!(j+1)\<close>,
@@ -116,11 +85,11 @@ text \<open>
 definition column_index :: "'n::finite \<Rightarrow> nat \<Rightarrow> ('n \<Rightarrow> nat) set" where
   "column_index r0 N = Pi\<^sub>E {r. r \<noteq> r0} (\<lambda>_. {1..N})"
 
-(* Auxiliary for Theorems 5.1-5.4; not separately numbered. *)
+(* Auxiliary for Theorems 5.1-5.4. *)
 lemma finite_column_index: "finite (column_index r0 N)"
   unfolding column_index_def by (intro finite_PiE) auto
 
-(* Auxiliary for Theorems 5.1-5.4; not separately numbered. *)
+(* Auxiliary for Theorems 5.1-5.4. *)
 lemma column_index_neq_witness:
   fixes r0 :: "'n::finite" and N :: nat and k k' :: "'n \<Rightarrow> nat"
   assumes k_range: "k \<in> column_index r0 N" and k'_range: "k' \<in> column_index r0 N"
@@ -140,7 +109,7 @@ proof (rule ccontr)
 qed
 
 text \<open>In a column other than that of \<open>z\<close>, every sign is \<open>-1\<close>.\<close>
-(* Auxiliary for Theorems 5.1-5.4; not separately numbered. *)
+(* Auxiliary for Theorems 5.1-5.4. *)
 lemma column_sign_other_neg:
   fixes a b :: real and N :: nat and h :: real and xs :: "real list"
   fixes r0 :: "'n::finite" and k k' :: "'n \<Rightarrow> nat" and j' :: nat and z :: "(real, 'n) vec"
@@ -155,12 +124,12 @@ proof -
     using k_range k_diff(1) unfolding column_index_def by (auto simp: PiE_def extensional_def)
   have kr'_range: "k' r \<in> {1..N}"
     using k'_range k_diff(1) unfolding column_index_def by (auto simp: PiE_def extensional_def)
-  have z_r_in_k: "in_cell xs (k r) (z $ r)"
+  have z_r_in_k: "(z $ r) in_cell xs (k r)"
     using z_in_column k_diff(1) unfolding in_column_def by blast
   have not_in_column_k': "\<not> in_column r0 xs k' z"
   proof
     assume "in_column r0 xs k' z"
-    then have "in_cell xs (k' r) (z $ r)"
+    then have "(z $ r) in_cell xs (k' r)"
       using k_diff(1) unfolding in_column_def by blast
     then have "k' r = k r"
       using in_cell_unique[OF a_lt_b N_pos h_def xs_def kr'_range kr_range] z_r_in_k by blast
@@ -182,7 +151,7 @@ definition multivariate_network ::
    + (\<Sum>k \<in> column_index r0 N.
         f (sample_point r0 xs k 0) * \<sigma> (w * column_sign r0 xs k 0 z * norm (z - sigma_anchor r0 xs k 0)))"
 
-(* Auxiliary for Theorems 5.1-5.4; not separately numbered. *)
+(* Auxiliary for Theorems 5.1-5.4. *)
 lemma exists_column:
   fixes a b :: real and N :: nat and h :: real and xs :: "real list"
   fixes r0 :: "'n::finite" and z :: "(real, 'n) vec"
@@ -191,10 +160,10 @@ lemma exists_column:
   assumes z_in_box: "\<forall>r. z $ r \<in> {a..b}"
   shows "\<exists>k \<in> column_index r0 N. in_column r0 xs k z"
 proof -
-  have H: "\<forall>r. \<exists>i. i \<in> {1..N} \<and> in_cell xs i (z $ r)"
+  have H: "\<forall>r. \<exists>i. i \<in> {1..N} \<and> (z $ r) in_cell xs i"
     using z_in_box exists_in_cell[OF a_lt_b N_pos h_def xs_def] by blast
   obtain i0 :: "'n \<Rightarrow> nat"
-    where i0_def: "\<forall>r. i0 r \<in> {1..N} \<and> in_cell xs (i0 r) (z $ r)"
+    where i0_def: "\<forall>r. i0 r \<in> {1..N} \<and> (z $ r) in_cell xs (i0 r)"
     using choice[OF H] by blast
   define k where "k = restrict i0 {r. r \<noteq> r0}"
   have k_mem: "k \<in> column_index r0 N"
@@ -214,7 +183,7 @@ proof -
     using k_mem by blast
 qed
 
-(* Auxiliary for Theorems 5.1-5.4; not separately numbered. *)
+(* Auxiliary for Theorems 5.1-5.4. *)
 lemma exists_height:
   fixes a b :: real and N :: nat and h :: real and xs :: "real list"
   fixes z :: "(real, 'n::finite) vec"
@@ -224,7 +193,7 @@ lemma exists_height:
   shows "\<exists>j. j \<in> {1..N} \<and> z $ r0 \<in> {xs ! j .. xs ! (j + 1)}"
   using exists_containing_interval[OF a_lt_b N_pos h_def xs_def, of "z $ r0"] assms by blast
 
-(* Auxiliary for Theorems 5.1-5.4; not separately numbered. *)
+(* Auxiliary for Theorems 5.1-5.4. *)
 lemma exists_column_and_height:
   fixes a b :: real and N :: nat and h :: real and xs :: "real list"
   fixes r0 :: "'n::finite" and z :: "(real, 'n) vec"
@@ -243,7 +212,7 @@ proof -
 qed
 
 text \<open>The coefficients along a column telescope.\<close>
-(* Auxiliary for Theorems 5.1-5.4; not separately numbered. *)
+(* Auxiliary for Theorems 5.1-5.4. *)
 lemma sample_point_telescope:
   fixes r0 :: "'n::finite" and xs :: "real list" and k :: "'n \<Rightarrow> nat"
   fixes f :: "(real, 'n) vec \<Rightarrow> real"
@@ -320,7 +289,7 @@ next
   case False
   have kr: "k r \<in> {1..N}"
     using k False unfolding column_index_def by (auto simp: PiE_def extensional_def)
-  have cell_mem: "in_cell xs (k r) (z $ r)"
+  have cell_mem: "(z $ r) in_cell xs (k r)"
     using col False unfolding in_column_def by blast
   have cell: "xs ! (k r) \<le> z $ r" "z $ r \<le> xs ! (k r+1)"
     using cell_mem unfolding in_cell_def by (auto simp: numeral_2_eq_2 split: if_splits)
@@ -361,7 +330,7 @@ text \<open>
   Estimate (5.2) of the source for the local term. The mesh condition is
   \<open>h * CARD('n) < \<delta>\<close>.
 \<close>
-(* Auxiliary for Theorems 5.1-5.4; not separately numbered. *)
+(* Auxiliary for Theorems 5.1-5.4. *)
 lemma multivariate_H2_bound:
   fixes a b :: real and N :: nat and h :: real and xs :: "real list"
   fixes r0 :: "'n::finite" and k :: "'n \<Rightarrow> nat" and j :: nat
@@ -457,7 +426,7 @@ proof -
 qed
 
 text \<open>The cube is compact, so a continuous \<open>f\<close> is uniformly continuous on it.\<close>
-(* Auxiliary for Theorems 5.1-5.4; not separately numbered. *)
+(* Auxiliary for Theorems 5.1-5.4. *)
 lemma box_compact:
   fixes a b :: real
   shows "compact {z :: (real, 'n::finite) vec. \<forall>r. z $ r \<in> {a..b}}"
@@ -505,7 +474,7 @@ proof (rule compact_eq_bounded_closed[THEN iffD2], intro conjI)
   qed
 qed
 
-(* Auxiliary for Theorems 5.1-5.4; not separately numbered. *)
+(* Auxiliary for Theorems 5.1-5.4. *)
 lemma multivariate_uniform_continuity_box:
   fixes a b :: real and f :: "(real, 'n::finite) vec \<Rightarrow> real"
   assumes f_cont_on: "continuous_on {z. \<forall>r. z $ r \<in> {a..b}} f"
@@ -534,7 +503,7 @@ proof -
   qed
 qed
 
-(* Auxiliary for Theorems 5.1-5.4; not separately numbered. *)
+(* Auxiliary for Theorems 5.1-5.4. *)
 lemma f_bounded_on_box:
   fixes a b :: real and f :: "(real, 'n::finite) vec \<Rightarrow> real"
   assumes f_cont_on: "continuous_on {z. \<forall>r. z $ r \<in> {a..b}} f"
@@ -557,7 +526,7 @@ qed
 text \<open>
   Nodes outside the column of \<open>z\<close> are at distance at least \<open>h/2\<close> from \<open>z\<close>.
 \<close>
-(* Auxiliary for Theorems 5.1-5.4; not separately numbered. *)
+(* Auxiliary for Theorems 5.1-5.4. *)
 lemma z_far_from_other_column:
   fixes a b :: real and N :: nat and h :: real and xs :: "real list"
   fixes r0 :: "'n::finite" and k k' :: "'n \<Rightarrow> nat" and j' :: nat and z :: "(real, 'n) vec"
@@ -573,7 +542,7 @@ proof -
     using k_range k_diff(1) unfolding column_index_def by (auto simp: PiE_def extensional_def)
   have kr'_range: "k' r \<in> {1..N}"
     using k'_range k_diff(1) unfolding column_index_def by (auto simp: PiE_def extensional_def)
-  have zr_cell: "in_cell xs (k r) (z $ r)"
+  have zr_cell: "(z $ r) in_cell xs (k r)"
     using z_in_column k_diff(1) unfolding in_column_def by blast
   have zr_lo: "xs ! (k r) \<le> z $ r" and zr_hi: "z $ r \<le> xs ! (k r + 1)"
     using in_cell_lower[OF zr_cell] in_cell_upper[OF zr_cell] by auto
@@ -613,7 +582,7 @@ proof -
 qed
 
 text \<open>The same bound for the centres \<open>sigma_anchor\<close>.\<close>
-(* Auxiliary for Theorems 5.1-5.4; not separately numbered. *)
+(* Auxiliary for Theorems 5.1-5.4. *)
 lemma sigma_anchor_far_from_other_column:
   fixes a b :: real and N :: nat and h :: real and xs :: "real list"
   fixes r0 :: "'n::finite" and k k' :: "'n \<Rightarrow> nat" and j' :: nat and z :: "(real, 'n) vec"
@@ -629,7 +598,7 @@ proof -
     using k_range k_diff(1) unfolding column_index_def by (auto simp: PiE_def extensional_def)
   have kr'_range: "k' r \<in> {1..N}"
     using k'_range k_diff(1) unfolding column_index_def by (auto simp: PiE_def extensional_def)
-  have zr_cell: "in_cell xs (k r) (z $ r)"
+  have zr_cell: "(z $ r) in_cell xs (k r)"
     using z_in_column k_diff(1) unfolding in_column_def by blast
   have zr_lo: "xs ! (k r) \<le> z $ r" and zr_hi: "z $ r \<le> xs ! (k r + 1)"
     using in_cell_lower[OF zr_cell] in_cell_upper[OF zr_cell] by auto
@@ -672,7 +641,7 @@ text \<open>
   In the column of \<open>z\<close>, the centres at heights other than the active one are at distance
   at least \<open>h/2\<close> from \<open>z\<close>.
 \<close>
-(* Auxiliary for Theorems 5.1-5.4; not separately numbered. *)
+(* Auxiliary for Theorems 5.1-5.4. *)
 lemma z_far_same_column_diff_height:
   fixes a b :: real and N :: nat and h :: real and xs :: "real list"
   fixes r0 :: "'n::finite" and k :: "'n \<Rightarrow> nat" and j j' :: nat and z :: "(real, 'n) vec"
@@ -721,7 +690,7 @@ text \<open>
   Saturation at the inactive nodes: for large \<open>w\<close>, \<open>\<sigma>(w s \<parallel>z - q\<parallel>)\<close> is within
   \<open>\<epsilon>\<close> of \<open>1\<close> if \<open>s = 1\<close> and of \<open>0\<close> if \<open>s = -1\<close>, when \<open>\<parallel>z - q\<parallel> \<ge> h\<close>.
 \<close>
-(* Auxiliary for Theorems 5.1-5.4; not separately numbered. *)
+(* Lemma 5.1, on R^d with the sign of the selector. *)
 lemma sigma_inactive_node_bound:
   fixes \<sigma> :: "real \<Rightarrow> real" and h :: real
   assumes sigmoidal_function: "sigmoidal \<sigma>"
@@ -760,7 +729,7 @@ text \<open>
   saturation bound \<open>step0\<close> is a hypothesis for one fixed \<open>w\<close>, so that the same \<open>w\<close> serves
   every \<open>z\<close>.
 \<close>
-(* Auxiliary for Theorems 5.1-5.4; not separately numbered. *)
+(* Auxiliary for Theorems 5.1-5.4. *)
 lemma multivariate_network_other_columns_bound:
   fixes a b :: real and N :: nat and h :: real and xs :: "real list" and w :: real
   fixes r0 :: "'n::finite" and k :: "'n \<Rightarrow> nat" and z :: "(real, 'n) vec"
@@ -915,7 +884,7 @@ proof -
 qed
 
 text \<open>The coefficients of the column of \<open>z\<close> telescope to the local term.\<close>
-(* Auxiliary for Theorems 5.1-5.4; not separately numbered. *)
+(* Auxiliary for Theorems 5.1-5.4. *)
 lemma multivariate_network_column_telescoping:
   fixes r0 :: "'n::finite" and k :: "'n \<Rightarrow> nat" and j :: nat and z :: "(real, 'n) vec"
   fixes xs :: "real list" and \<sigma> :: "real \<Rightarrow> real" and f :: "(real, 'n) vec \<Rightarrow> real" and w :: real
@@ -976,7 +945,7 @@ qed
 text \<open>
   In the column of \<open>z\<close>, the signs below the active height are \<open>+1\<close>.
 \<close>
-(* Auxiliary for Theorems 5.1-5.4; not separately numbered. *)
+(* Auxiliary for Theorems 5.1-5.4. *)
 lemma column_sign_same_column_below:
   fixes a b :: real and N :: nat and h :: real and xs :: "real list"
   fixes r0 :: "'n::finite" and k :: "'n \<Rightarrow> nat" and j j' :: nat and z :: "(real, 'n) vec"
@@ -999,7 +968,7 @@ proof -
 qed
 
 text \<open>Above the active height they are \<open>-1\<close>.\<close>
-(* Auxiliary for Theorems 5.1-5.4; not separately numbered. *)
+(* Auxiliary for Theorems 5.1-5.4. *)
 lemma column_sign_same_column_above:
   fixes a b :: real and N :: nat and h :: real and xs :: "real list"
   fixes r0 :: "'n::finite" and k :: "'n \<Rightarrow> nat" and j j' :: nat and z :: "(real, 'n) vec"
@@ -1025,7 +994,7 @@ proof (rule ccontr)
   then show False using contra(1) by simp
 qed
 
-(* Auxiliary for Theorems 5.1-5.4; not separately numbered. *)
+(* Auxiliary for Theorems 5.1-5.4. *)
 corollary column_sign_same_column_above':
   fixes a b :: real and N :: nat and h :: real and xs :: "real list"
   fixes r0 :: "'n::finite" and k :: "'n \<Rightarrow> nat" and j j' :: nat and z :: "(real, 'n) vec"
@@ -1040,7 +1009,7 @@ corollary column_sign_same_column_above':
 text \<open>
   The column of \<open>z\<close> differs from the local term by at most a multiple of \<open>M\<epsilon>\<close>.
 \<close>
-(* Auxiliary for Theorems 5.1-5.4; not separately numbered. *)
+(* Auxiliary for Theorems 5.1-5.4. *)
 lemma multivariate_network_same_column_bound:
   fixes a b :: real and N :: nat and h :: real and xs :: "real list" and w :: real
   fixes r0 :: "'n::finite" and k :: "'n \<Rightarrow> nat" and j :: nat and z :: "(real, 'n) vec"
@@ -1222,7 +1191,7 @@ qed
 text \<open>
   The estimate of \<open>H\<^sub>1\<close>: the two previous bounds and the triangle inequality.
 \<close>
-(* Auxiliary for Theorems 5.1-5.4; not separately numbered. *)
+(* Auxiliary for Theorems 5.1-5.4. *)
 lemma multivariate_network_H1_bound:
   fixes a b :: real and N :: nat and h :: real and xs :: "real list" and w :: real
   fixes r0 :: "'n::finite" and k :: "'n \<Rightarrow> nat" and j :: nat and z :: "(real, 'n) vec"
@@ -1533,36 +1502,36 @@ text \<open>
   The operator is not continuous. It is Borel measurable, because its signs are built from
   finitely many tests of membership in a cell.
 \<close>
-(* Auxiliary for Theorems 5.1-5.4; not separately numbered. *)
+(* Auxiliary for Theorems 5.1-5.4. *)
 lemma coord_measurable: "(\<lambda>z::(real, 'n::finite) vec. z $ r) \<in> borel_measurable borel"
   by (intro borel_measurable_continuous_onI continuous_on_component continuous_on_id)
 
-(* Auxiliary for Theorems 5.1-5.4; not separately numbered. *)
-lemma in_cell_set_borel: "{x :: real. in_cell xs m x} \<in> sets borel"
+(* Auxiliary for Theorems 5.1-5.4. *)
+lemma in_cell_set_borel: "{x :: real. x in_cell xs m} \<in> sets borel"
   unfolding in_cell_def by (simp add: atLeastAtMost_borel greaterThanAtMost_borel)
 
-(* Auxiliary for Theorems 5.1-5.4; not separately numbered. *)
+(* Auxiliary for Theorems 5.1-5.4. *)
 lemma in_column_set_borel:
   fixes r0 :: "'n::finite" and xs :: "real list" and k :: "'n \<Rightarrow> nat"
   shows "{z :: (real, 'n) vec. in_column r0 xs k z} \<in> sets borel"
 proof -
   have eq: "{z :: (real, 'n) vec. in_column r0 xs k z}
-      = (\<Inter>r \<in> {r. r \<noteq> r0}. {z. in_cell xs (k r) (z $ r)})"
+      = (\<Inter>r \<in> {r. r \<noteq> r0}. {z. (z $ r) in_cell xs (k r)})"
     unfolding in_column_def by auto
-  have each: "\<And>r. {z :: (real, 'n) vec. in_cell xs (k r) (z $ r)} \<in> sets borel"
+  have each: "\<And>r. {z :: (real, 'n) vec. (z $ r) in_cell xs (k r)} \<in> sets borel"
   proof -
     fix r
-    have "{z :: (real, 'n) vec. in_cell xs (k r) (z $ r)}
-        = (\<lambda>z. z $ r) -` {x. in_cell xs (k r) x} \<inter> space borel"
+    have "{z :: (real, 'n) vec. (z $ r) in_cell xs (k r)}
+        = (\<lambda>z. z $ r) -` {x. x in_cell xs (k r)} \<inter> space borel"
       by simp
-    then show "{z :: (real, 'n) vec. in_cell xs (k r) (z $ r)} \<in> sets borel"
+    then show "{z :: (real, 'n) vec. (z $ r) in_cell xs (k r)} \<in> sets borel"
       using measurable_sets[OF coord_measurable in_cell_set_borel] by simp
   qed
   show ?thesis
     unfolding eq by (intro sets.countable_INT'') (auto intro: each)
 qed
 
-(* Auxiliary for Theorems 5.1-5.4; not separately numbered. *)
+(* Auxiliary for Theorems 5.1-5.4. *)
 lemma column_sign_measurable:
   fixes r0 :: "'n::finite" and xs :: "real list" and k :: "'n \<Rightarrow> nat" and j :: nat
   shows "(\<lambda>z :: (real, 'n) vec. column_sign r0 xs k j z) \<in> borel_measurable borel"
@@ -1591,7 +1560,7 @@ proof -
     unfolding eq2 using ind_measurable by measurable
 qed
 
-(* Auxiliary for Theorems 5.1-5.4; not separately numbered. *)
+(* Auxiliary for Theorems 5.1-5.4. *)
 lemma multivariate_network_measurable:
   fixes r0 :: "'n::finite" and xs :: "real list" and N :: nat and w :: real
   fixes f :: "(real, 'n) vec \<Rightarrow> real" and \<sigma> :: "real \<Rightarrow> real"
@@ -1634,7 +1603,7 @@ definition multivariate_Lp_norm :: "real \<Rightarrow> real \<Rightarrow> real \
       else undefined)"
 
 text \<open>The computation rule, as for \<open>Lp_norm\<close>.\<close>
-(* Auxiliary for Theorems 5.1-5.4; not separately numbered. *)
+(* Auxiliary for Theorems 5.1-5.4. *)
 lemma multivariate_Lp_norm_integrable_eq:
   fixes g :: "(real, 'n::finite) vec \<Rightarrow> real"
   assumes g_int: "integrable (lebesgue_on {z :: (real, 'n) vec. \<forall>r. z $ r \<in> {a..b}})
@@ -1644,7 +1613,7 @@ lemma multivariate_Lp_norm_integrable_eq:
   using g_int unfolding multivariate_Lp_norm_def by simp
 
 text \<open>On integrable functions it agrees with \<open>Lp_enorm\<close>.\<close>
-(* Auxiliary for Theorems 5.1-5.4; not separately numbered. *)
+(* Auxiliary for Theorems 5.1-5.4. *)
 lemma Lp_enorm_eq_multivariate_Lp_norm:
   fixes h :: "(real, 'n::finite) vec \<Rightarrow> real"
   assumes h_int: "integrable (lebesgue_on {z :: (real, 'n) vec. \<forall>r. z $ r \<in> {a..b}})
@@ -1984,10 +1953,10 @@ theorem multivariate_network_two_dim:
   shows "multivariate_network \<sigma> f True xs N w z =
      (\<Sum>i\<in>{1..N}. \<Sum>j\<in>{1..N}.
         (f (plane_point (xs ! (i+1)) (xs ! (j+1))) - f (plane_point (xs ! (i+1)) (xs ! j)))
-          * \<sigma> (w * (if in_cell xs i (z $ False) \<and> xs ! (j+1) \<le> z $ True then 1 else -1)
+          * \<sigma> (w * (if (z $ False) in_cell xs i \<and> xs ! (j+1) \<le> z $ True then 1 else -1)
                * norm (z - plane_point ((xs ! i + xs ! (i+1)) / 2) ((xs ! j + xs ! (j+1)) / 2))))
    + (\<Sum>i\<in>{1..N}. f (plane_point (xs ! (i+1)) (xs ! 1))
-          * \<sigma> (w * (if in_cell xs i (z $ False) \<and> xs ! 1 \<le> z $ True then 1 else -1)
+          * \<sigma> (w * (if (z $ False) in_cell xs i \<and> xs ! 1 \<le> z $ True then 1 else -1)
                * norm (z - plane_point ((xs ! i + xs ! (i+1)) / 2) ((xs ! 0 + xs ! 1) / 2))))"
 proof -
   define K :: "nat \<Rightarrow> bool \<Rightarrow> nat" where "K i = (\<lambda>r. if r then undefined else i)" for i
@@ -2003,23 +1972,23 @@ proof -
   have sa: "sigma_anchor True xs (K i) 0
       = plane_point ((xs ! i + xs ! (i+1)) / 2) ((xs ! 0 + xs ! 1) / 2)" for i
     by (simp add: sigma_anchor_def plane_point_def K_def vec_eq_iff)
-  have ic: "in_column True xs (K i) z \<longleftrightarrow> in_cell xs i (z $ False)" for i
+  have ic: "in_column True xs (K i) z \<longleftrightarrow> (z $ False) in_cell xs i" for i
   proof
     assume "in_column True xs (K i) z"
-    then have "in_cell xs (K i False) (z $ False)" unfolding in_column_def by blast
-    then show "in_cell xs i (z $ False)" by (simp add: K_def)
+    then have "(z $ False) in_cell xs (K i False)" unfolding in_column_def by blast
+    then show "(z $ False) in_cell xs i" by (simp add: K_def)
   next
-    assume a: "in_cell xs i (z $ False)"
+    assume a: "(z $ False) in_cell xs i"
     show "in_column True xs (K i) z"
       unfolding in_column_def
     proof (intro allI impI)
       fix r :: bool assume "r \<noteq> True"
       then have "r = False" by simp
-      then show "in_cell xs (K i r) (z $ r)" using a by (simp add: K_def)
+      then show "(z $ r) in_cell xs (K i r)" using a by (simp add: K_def)
     qed
   qed
   have cs: "column_sign True xs (K i) j z
-      = (if in_cell xs i (z $ False) \<and> xs ! (j+1) \<le> z $ True then 1 else -1)" for i j
+      = (if (z $ False) in_cell xs i \<and> xs ! (j+1) \<le> z $ True then 1 else -1)" for i j
     by (simp add: column_sign_def ic)
   have "multivariate_network \<sigma> f True xs N w z =
      (\<Sum>i\<in>{1..N}. \<Sum>j\<in>{1..N}.
@@ -2031,16 +2000,16 @@ proof -
   also have "\<dots> =
      (\<Sum>i\<in>{1..N}. \<Sum>j\<in>{1..N}.
         (f (plane_point (xs ! (i+1)) (xs ! (j+1))) - f (plane_point (xs ! (i+1)) (xs ! j)))
-          * \<sigma> (w * (if in_cell xs i (z $ False) \<and> xs ! (j+1) \<le> z $ True then 1 else -1)
+          * \<sigma> (w * (if (z $ False) in_cell xs i \<and> xs ! (j+1) \<le> z $ True then 1 else -1)
                * norm (z - plane_point ((xs ! i + xs ! (i+1)) / 2) ((xs ! j + xs ! (j+1)) / 2))))
    + (\<Sum>i\<in>{1..N}. f (plane_point (xs ! (i+1)) (xs ! 1))
-          * \<sigma> (w * (if in_cell xs i (z $ False) \<and> xs ! 1 \<le> z $ True then 1 else -1)
+          * \<sigma> (w * (if (z $ False) in_cell xs i \<and> xs ! 1 \<le> z $ True then 1 else -1)
                * norm (z - plane_point ((xs ! i + xs ! (i+1)) / 2) ((xs ! 0 + xs ! 1) / 2))))"
   proof -
     have inner: "(f (sample_point True xs (K i) j) - f (sample_point True xs (K i) (j - 1)))
           * \<sigma> (w * column_sign True xs (K i) j z * norm (z - grid_point True xs (K i) j))
         = (f (plane_point (xs ! (i+1)) (xs ! (j+1))) - f (plane_point (xs ! (i+1)) (xs ! j)))
-          * \<sigma> (w * (if in_cell xs i (z $ False) \<and> xs ! (j+1) \<le> z $ True then 1 else -1)
+          * \<sigma> (w * (if (z $ False) in_cell xs i \<and> xs ! (j+1) \<le> z $ True then 1 else -1)
                * norm (z - plane_point ((xs ! i + xs ! (i+1)) / 2) ((xs ! j + xs ! (j+1)) / 2)))"
       if "j \<in> {1..N}" for i j
     proof -
@@ -2050,7 +2019,7 @@ proof -
     have bdry: "f (sample_point True xs (K i) 0)
           * \<sigma> (w * column_sign True xs (K i) 0 z * norm (z - sigma_anchor True xs (K i) 0))
         = f (plane_point (xs ! (i+1)) (xs ! 1))
-          * \<sigma> (w * (if in_cell xs i (z $ False) \<and> xs ! 1 \<le> z $ True then 1 else -1)
+          * \<sigma> (w * (if (z $ False) in_cell xs i \<and> xs ! 1 \<le> z $ True then 1 else -1)
                * norm (z - plane_point ((xs ! i + xs ! (i+1)) / 2) ((xs ! 0 + xs ! 1) / 2)))" for i
       unfolding sp sa cs by simp
     show ?thesis

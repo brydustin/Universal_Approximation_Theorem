@@ -16,6 +16,22 @@ The current development is on the branch `costarelli-spigler-formalization`.
 | `Sigmoid_Universal_Approximation_Audit` | `audit/` | checks every stored fact for oracles, hidden hypotheses, free variables, and non-definitional axioms |
 | `Sigmoid_Universal_Approximation_Hermitian` | `hermitian/` | Theorem 2.1 of the source for functions of a Hermitian matrix |
 
+## Main path and side theories
+
+The capstone lists its imports in two groups. The main path is what the approximation
+theorems, the counterexample, and the results corresponding to the source need. The five
+side theories hold results that no approximation theorem depends on:
+
+| Side theory | Contents |
+|---|---|
+| `Derivative_Identities_Smoothness` | first derivative of the logistic function and its bounds, derivatives of all orders, smoothness |
+| `Sigmoid_Analytic` | analyticity of the logistic function |
+| `Sigmoid_Embedding` | the logistic function as an order, topological, and measurable embedding of the line into (0,1); the logit function |
+| `Mollifier_Global_Convergence` | convergence of the mollified target in L^p of the whole space |
+| `Explicit_Parameter_Comparison` | the parameters of the source's proof of Theorem 2.1, and two worked examples |
+
+Only the capstone imports them, and each says so at its top. They can be skipped.
+
 ## Building
 
 Isabelle2026 and the AFP entry `Smooth_Manifolds`. The AFP entry

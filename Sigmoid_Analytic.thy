@@ -5,6 +5,9 @@ theory Sigmoid_Analytic
 begin
 
 text \<open>
+  \<^bold>\<open>A side theory.\<close> No approximation theorem depends on it, and only the capstone
+  theory \<open>Sigmoid_Universal_Approximation\<close> imports it. It can be skipped.
+
   The logistic function is real-analytic. Its complex instance is holomorphic on the disc of
   radius \<open>\<pi>\<close> about every real centre \<open>c\<close>, and on the disc of radius \<open>sqrt (c\<^sup>2 + \<pi>\<^sup>2)\<close>, the
   distance to the poles \<open>\<plusminus>i\<pi>\<close>, with no holomorphic extension to a larger disc.
@@ -102,7 +105,7 @@ proof
   assume zero: "1 + exp z = 0"
   have re: "Re z = 0" and im: "pi \<le> \<bar>Im z\<bar>" using sigmoid_denom_zero[OF zero] by auto
   have "c\<^sup>2 + pi\<^sup>2 \<le> c\<^sup>2 + (Im z)\<^sup>2"
-    using im pi_ge_zero by (simp add: abs_le_square_iff[symmetric] power2_abs)
+    using im pi_ge_zero by (simp add: abs_le_square_iff[symmetric])
   also have "\<dots> = (cmod (z - complex_of_real c))\<^sup>2"
     using re by (simp add: cmod_power2)
   finally have "sqrt (c\<^sup>2 + pi\<^sup>2) \<le> cmod (z - complex_of_real c)"

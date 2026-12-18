@@ -32,17 +32,17 @@ subsection \<open>The Heaviside function\<close>
 definition heaviside :: "real \<Rightarrow> real" where
   "heaviside x = (if x < 0 then 0 else 1)"
 
-(* Auxiliary for the Heaviside example of Section 6; not separately numbered. *)
+(* Auxiliary for the Heaviside example of Section 6. *)
 lemma heaviside_limit_neg_infinity:
   "(heaviside \<longlongrightarrow> 0) at_bot"
   by(rule tendsto_eventually, subst eventually_at_bot_dense, meson heaviside_def)
 
-(* Auxiliary for the Heaviside example of Section 6; not separately numbered. *)
+(* Auxiliary for the Heaviside example of Section 6. *)
 lemma heaviside_limit_pos_infinity:
   "(heaviside \<longlongrightarrow> 1) at_top"
   by(rule tendsto_eventually, subst eventually_at_top_dense, meson heaviside_def order.asym) 
 
-(* Auxiliary for the Heaviside example of Section 6; not separately numbered. *)
+(* Auxiliary for the Heaviside example of Section 6. *)
 lemma heaviside_is_sigmoidal: "sigmoidal heaviside"
   by (simp add: heaviside_limit_neg_infinity heaviside_limit_pos_infinity sigmoidal_def)
 

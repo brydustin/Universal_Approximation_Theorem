@@ -14,7 +14,7 @@ text \<open>
   \<open>Theorem_5_2_Counterexample\<close> shows that it fails for an activation with a larger supremum.
 \<close>
 
-(* Auxiliary for Theorem 5.2; not separately numbered. *)
+(* Auxiliary for Theorem 5.2. *)
 lemma sample_point_adjacent_dist:
   fixes r0 :: "'n::finite"
   assumes ab: "a < b" and N: "N > 0"

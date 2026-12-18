@@ -16,14 +16,14 @@ definition unif_part :: "real \<Rightarrow> real \<Rightarrow> nat \<Rightarrow>
 (* For example, unif_part 0 1 4 = [-0.25, 0, 0.25, 0.5, 0.75, 1] :: real list.
    Index 0 holds the exterior node x\<^sub>-\<^sub>1, so paper index k is list index k+1. *)
 
-(* Auxiliary partition fact for Theorems 2.1, 4.1 and 5.1; not separately numbered. *)
+(* Auxiliary partition fact for Theorems 2.1, 4.1 and 5.1. *)
 lemma h_pos:
   fixes a b :: real and N :: nat and h :: real
   assumes a_lt_b: "a < b" and N_pos: "N > 0" and h_def: "h = (b - a) / N"
   shows "h > 0"
   unfolding h_def using a_lt_b N_pos by simp
 
-(* Auxiliary partition fact for Theorems 2.1, 4.1 and 5.1; not separately numbered. *)
+(* Auxiliary partition fact for Theorems 2.1, 4.1 and 5.1. *)
 lemma xs_els:
   fixes a b :: real and N :: nat and h :: real and xs :: "real list"
   assumes h_def: "h = (b - a) / N" and xs_def: "xs = unif_part a b N"
@@ -38,21 +38,21 @@ proof (clarify)
     unfolding xs_def h_def unif_part_def by (simp only: add_0)
 qed
 
-(* Auxiliary partition fact for Theorems 2.1, 4.1 and 5.1; not separately numbered. *)
+(* Auxiliary partition fact for Theorems 2.1, 4.1 and 5.1. *)
 lemma zeroth_element:
   fixes a b :: real and N :: nat and h :: real and xs :: "real list"
   assumes h_def: "h = (b - a) / N" and xs_def: "xs = unif_part a b N"
   shows "xs ! 0 = a - h"
   using xs_els[OF h_def xs_def] by simp
 
-(* Auxiliary partition fact for Theorems 2.1, 4.1 and 5.1; not separately numbered. *)
+(* Auxiliary partition fact for Theorems 2.1, 4.1 and 5.1. *)
 lemma first_element:
   fixes a b :: real and N :: nat and h :: real and xs :: "real list"
   assumes h_def: "h = (b - a) / N" and xs_def: "xs = unif_part a b N"
   shows "xs ! 1 = a"
   using xs_els[OF h_def xs_def] by simp
 
-(* Auxiliary partition fact for Theorems 2.1, 4.1 and 5.1; not separately numbered. *)
+(* Auxiliary partition fact for Theorems 2.1, 4.1 and 5.1. *)
 lemma last_element:
   fixes a b :: real and N :: nat and h :: real and xs :: "real list"
   assumes N_pos: "N > 0" and h_def: "h = (b - a) / N" and xs_def: "xs = unif_part a b N"
@@ -64,7 +64,7 @@ proof -
     by (simp add: h_def N_pos)
 qed
 
-(* Auxiliary partition fact for Theorems 2.1, 4.1 and 5.1; not separately numbered. *)
+(* Auxiliary partition fact for Theorems 2.1, 4.1 and 5.1. *)
 lemma difference_of_terms:
   fixes a b :: real and N :: nat and h :: real and xs :: "real list"
   assumes h_def: "h = (b - a) / N" and xs_def: "xs = unif_part a b N"
@@ -76,7 +76,7 @@ proof (clarify)
   then show "xs ! k - xs ! j = h * (real k - real j)" by (simp add: algebra_simps)
 qed
 
-(* Auxiliary partition fact for Theorems 2.1, 4.1 and 5.1; not separately numbered. *)
+(* Auxiliary partition fact for Theorems 2.1, 4.1 and 5.1. *)
 lemma list_increasing:
   fixes a b :: real and N :: nat and h :: real and xs :: "real list"
   assumes a_lt_b: "a < b" and N_pos: "N > 0" and h_def: "h = (b - a) / N" and xs_def: "xs = unif_part a b N"
@@ -90,7 +90,7 @@ proof (clarify)
   ultimately show "xs ! j \<le> xs ! k" by linarith
 qed
 
-(* Auxiliary partition fact for Theorems 2.1, 4.1 and 5.1; not separately numbered. *)
+(* Auxiliary partition fact for Theorems 2.1, 4.1 and 5.1. *)
 lemma els_in_ab:
   fixes a b :: real and N :: nat and h :: real and xs :: "real list"
   assumes a_lt_b: "a < b" and N_pos: "N > 0" and h_def: "h = (b - a) / N" and xs_def: "xs = unif_part a b N"
@@ -99,7 +99,7 @@ lemma els_in_ab:
         list_increasing[OF a_lt_b N_pos h_def xs_def]
   by force
 
-(* Auxiliary partition fact for Theorems 2.1, 4.1 and 5.1; not separately numbered. *)
+(* Auxiliary partition fact for Theorems 2.1, 4.1 and 5.1. *)
 lemma difference_of_adj_terms:
   fixes a b :: real and N :: nat and h :: real and xs :: "real list"
   assumes h_def: "h = (b - a) / N" and xs_def: "xs = unif_part a b N"
@@ -113,7 +113,7 @@ proof -
 qed
 
 text \<open>Every \<open>x \<in> [a,b]\<close> lies in one of the \<open>N\<close> closed cells.\<close>
-(* Auxiliary partition fact for Theorems 2.1, 4.1 and 5.1; not separately numbered. *)
+(* Auxiliary partition fact for Theorems 2.1, 4.1 and 5.1. *)
 lemma exists_containing_interval:
   fixes a b :: real and N :: nat and h :: real and xs :: "real list"
   assumes a_lt_b: "a < b" and N_pos: "N > 0" and h_def: "h = (b - a) / N" and xs_def: "xs = unif_part a b N"
@@ -165,35 +165,35 @@ text \<open>
   Half-open cells, as in the \<open>\<chi>\<^sub>i\<^sub>j\<close> of the source: cell \<open>m\<close> is \<open>(xs!m, xs!(m+1)]\<close> for
   \<open>m > 1\<close> and \<open>[xs!1, xs!2]\<close> for \<open>m = 1\<close>.
 \<close>
-definition in_cell :: "real list \<Rightarrow> nat \<Rightarrow> real \<Rightarrow> bool" where
-  "in_cell xs m x \<longleftrightarrow> (if m = 1 then x \<in> {xs ! 1 .. xs ! 2} else x \<in> {xs ! m <.. xs ! (m + 1)})"
+definition in_cell :: "real \<Rightarrow> real list \<Rightarrow> nat \<Rightarrow> bool" ("(_/ in'_cell _ _)" [51, 1000, 1000] 50) where
+  "x in_cell xs m \<longleftrightarrow> (if m = 1 then x \<in> {xs ! 1 .. xs ! 2} else x \<in> {xs ! m <.. xs ! (m + 1)})"
 
-(* Auxiliary partition fact for Theorems 2.1, 4.1 and 5.1; not separately numbered. *)
-lemma in_cell_upper: "in_cell xs m x \<Longrightarrow> x \<le> xs ! (m + 1)"
+(* Auxiliary partition fact for Theorems 2.1, 4.1 and 5.1. *)
+lemma in_cell_upper: "x in_cell xs m \<Longrightarrow> x \<le> xs ! (m + 1)"
   unfolding in_cell_def by (auto split: if_splits simp: eval_nat_numeral)
 
-(* Auxiliary partition fact for Theorems 2.1, 4.1 and 5.1; not separately numbered. *)
-lemma in_cell_lower: "in_cell xs m x \<Longrightarrow> xs ! m \<le> x"
+(* Auxiliary partition fact for Theorems 2.1, 4.1 and 5.1. *)
+lemma in_cell_lower: "x in_cell xs m \<Longrightarrow> xs ! m \<le> x"
   unfolding in_cell_def by (auto split: if_splits simp: eval_nat_numeral)
 
-(* Auxiliary partition fact for Theorems 2.1, 4.1 and 5.1; not separately numbered. *)
-lemma in_cell_lower_strict: "m > 1 \<Longrightarrow> in_cell xs m x \<Longrightarrow> xs ! m < x"
+(* Auxiliary partition fact for Theorems 2.1, 4.1 and 5.1. *)
+lemma in_cell_lower_strict: "m > 1 \<Longrightarrow> x in_cell xs m \<Longrightarrow> xs ! m < x"
   unfolding in_cell_def by auto
 
 text \<open>A point lies in at most one cell.\<close>
-(* Auxiliary partition fact for Theorems 2.1, 4.1 and 5.1; not separately numbered. *)
+(* Auxiliary partition fact for Theorems 2.1, 4.1 and 5.1. *)
 lemma in_cell_unique:
   fixes a b :: real and N :: nat and h :: real and xs :: "real list"
   assumes a_lt_b: "a < b" and N_pos: "N > 0" and h_def: "h = (b - a) / N" and xs_def: "xs = unif_part a b N"
   assumes m1_range: "m1 \<in> {1..N}" and m2_range: "m2 \<in> {1..N}"
-  assumes c1: "in_cell xs m1 x" and c2: "in_cell xs m2 x"
+  assumes c1: "x in_cell xs m1" and c2: "x in_cell xs m2"
   shows "m1 = m2"
 proof -
-  have key: "\<And>p q. p \<in> {1..N} \<Longrightarrow> q \<in> {1..N} \<Longrightarrow> p < q \<Longrightarrow> in_cell xs p x \<Longrightarrow> in_cell xs q x \<Longrightarrow> False"
+  have key: "\<And>p q. p \<in> {1..N} \<Longrightarrow> q \<in> {1..N} \<Longrightarrow> p < q \<Longrightarrow> x in_cell xs p \<Longrightarrow> x in_cell xs q \<Longrightarrow> False"
   proof -
     fix p q :: nat
     assume p_range: "p \<in> {1..N}" and q_range: "q \<in> {1..N}" and p_lt_q: "p < q"
-    assume cp: "in_cell xs p x" and cq: "in_cell xs q x"
+    assume cp: "x in_cell xs p" and cq: "x in_cell xs q"
     have step: "p + 1 \<le> q" using p_lt_q by simp
     have pp1_N1: "p + 1 \<in> {1..N + 1}" and q_N1: "q \<in> {1..N + 1}"
       using p_range q_range by auto
@@ -221,12 +221,12 @@ proof -
 qed
 
 text \<open>Every point of \<open>[a,b]\<close> lies in a cell.\<close>
-(* Auxiliary partition fact for Theorems 2.1, 4.1 and 5.1; not separately numbered. *)
+(* Auxiliary partition fact for Theorems 2.1, 4.1 and 5.1. *)
 lemma exists_in_cell:
   fixes a b :: real and N :: nat and h :: real and xs :: "real list"
   assumes a_lt_b: "a < b" and N_pos: "N > 0" and h_def: "h = (b - a) / N" and xs_def: "xs = unif_part a b N"
   assumes x_in_ab: "x \<in> {a..b}"
-  shows "\<exists>m. m \<in> {1..N} \<and> in_cell xs m x"
+  shows "\<exists>m. m \<in> {1..N} \<and> x in_cell xs m"
 proof -
   obtain i where i_range: "i \<in> {1..N}" and x_i: "x \<in> {xs ! i .. xs ! (i + 1)}"
     using exists_containing_interval[OF a_lt_b N_pos h_def xs_def x_in_ab] by blast
@@ -235,7 +235,7 @@ proof -
     case True
     then have im1_range: "i - 1 \<in> {1..N}" using i_range by auto
     have eq: "i - 1 + 1 = i" using True by simp
-    have "in_cell xs (i - 1) x"
+    have "x in_cell xs (i - 1)"
     proof (cases "i - 1 = 1")
       case True': True
       have i_eq: "i = 2" using True' True by simp
@@ -255,7 +255,7 @@ proof -
     then show ?thesis using im1_range by blast
   next
     case False
-    have "in_cell xs i x"
+    have "x in_cell xs i"
     proof (cases "i = 1")
       case True
       then show ?thesis unfolding in_cell_def using x_i by (simp add: eval_nat_numeral)

@@ -8,7 +8,7 @@ text \<open>
   Section 6 of the source: the logistic and Gompertz functions, and the Heaviside function,
   are bounded sigmoidal functions, with explicit saturation thresholds.
 \<close>
-(* Auxiliary for Corollaries 6.1-6.2; not separately numbered. *)
+(* Auxiliary for Corollaries 6.1-6.2. *)
 lemma sigmoid_is_bounded_function: "bounded_function sigmoid"
   unfolding bounded_function_bdd_above
 proof (intro bdd_aboveI)
@@ -23,7 +23,7 @@ text \<open>
   For the logistic function, the saturation of Lemma 2.1 holds with tolerance \<open>1/N\<close> for
   \<open>t > ln(N-1)\<close>.
 \<close>
-(* Auxiliary for Corollaries 6.1-6.2; not separately numbered. *)
+(* Auxiliary for Corollaries 6.1-6.2. *)
 lemma sigmoid_saturation_upper:
   fixes t :: real and N :: nat
   assumes N_gt: "N > 2"
@@ -65,7 +65,7 @@ proof -
     unfolding abs_eq using cross by simp
 qed
 
-(* Auxiliary for Corollaries 6.1-6.2; not separately numbered. *)
+(* Auxiliary for Corollaries 6.1-6.2. *)
 lemma sigmoid_saturation_lower:
   fixes t :: real and N :: nat
   assumes N_gt: "N > 2"
@@ -144,7 +144,7 @@ text \<open>
 definition sigmoid_gompertz :: "real \<Rightarrow> real \<Rightarrow> real \<Rightarrow> real" where
   "sigmoid_gompertz \<alpha> \<beta> x = exp (- \<alpha> * exp (- \<beta> * x))"
 
-(* Auxiliary for Corollaries 6.1-6.2; not separately numbered. *)
+(* Auxiliary for Corollaries 6.1-6.2. *)
 lemma gompertz_tendsto_1_at_top:
   fixes \<alpha> \<beta> :: real
   assumes \<alpha>_pos: "\<alpha> > 0" and \<beta>_pos: "\<beta> > 0"
@@ -166,7 +166,7 @@ proof -
     unfolding sigmoid_gompertz_def by simp
 qed
 
-(* Auxiliary for Corollaries 6.1-6.2; not separately numbered. *)
+(* Auxiliary for Corollaries 6.1-6.2. *)
 lemma gompertz_tendsto_0_at_bot:
   fixes \<alpha> \<beta> :: real
   assumes \<alpha>_pos: "\<alpha> > 0" and \<beta>_pos: "\<beta> > 0"
@@ -189,14 +189,14 @@ proof -
     unfolding sigmoid_gompertz_def by simp
 qed
 
-(* Auxiliary for Corollaries 6.1-6.2; not separately numbered. *)
+(* Auxiliary for Corollaries 6.1-6.2. *)
 lemma gompertz_is_sigmoidal:
   assumes "\<alpha> > 0" and "\<beta> > 0"
   shows "sigmoidal (sigmoid_gompertz \<alpha> \<beta>)"
   unfolding sigmoidal_def
   using gompertz_tendsto_1_at_top[OF assms] gompertz_tendsto_0_at_bot[OF assms] by blast
 
-(* Auxiliary for Corollaries 6.1-6.2; not separately numbered. *)
+(* Auxiliary for Corollaries 6.1-6.2. *)
 lemma gompertz_range:
   assumes "\<alpha> > 0"
   shows "0 < sigmoid_gompertz \<alpha> \<beta> x \<and> sigmoid_gompertz \<alpha> \<beta> x < 1"
@@ -210,7 +210,7 @@ next
     unfolding sigmoid_gompertz_def by simp
 qed
 
-(* Auxiliary for Corollaries 6.1-6.2; not separately numbered. *)
+(* Auxiliary for Corollaries 6.1-6.2. *)
 lemma gompertz_is_bounded_function:
   assumes "\<alpha> > 0"
   shows "bounded_function (sigmoid_gompertz \<alpha> \<beta>)"
@@ -227,7 +227,7 @@ text \<open>
   The Gompertz analogue of \<open>logistic_step_saturation\<close>. The Gompertz function is not
   symmetric, so each tail has its own threshold.
 \<close>
-(* Auxiliary for Corollaries 6.1-6.2; not separately numbered. *)
+(* Auxiliary for Corollaries 6.1-6.2. *)
 lemma gompertz_saturation_upper:
   fixes t :: real and N :: nat
   assumes \<alpha>_pos: "\<alpha> > 0" and \<beta>_pos: "\<beta> > 0" and N_gt: "N > 1"
@@ -269,7 +269,7 @@ proof -
     using gompertz_range[OF \<alpha>_pos, of \<beta> t] by simp
 qed
 
-(* Auxiliary for Corollaries 6.1-6.2; not separately numbered. *)
+(* Auxiliary for Corollaries 6.1-6.2. *)
 lemma gompertz_saturation_lower:
   fixes t :: real and N :: nat
   assumes \<alpha>_pos: "\<alpha> > 0" and \<beta>_pos: "\<beta> > 0" and N_gt: "N > 1"
@@ -353,12 +353,12 @@ text \<open>
   the \<open>L\<^sup>p\<close> theorems apply to it.
 \<close>
 
-(* Auxiliary for Corollaries 6.1-6.2; not separately numbered. *)
+(* Auxiliary for Corollaries 6.1-6.2. *)
 lemma heaviside_is_bounded_function: "bounded_function heaviside"
   unfolding bounded_function_bdd_above
   by (rule bdd_aboveI[of _ 1]) (auto simp: heaviside_def)
 
-(* Auxiliary for Corollaries 6.1-6.2; not separately numbered. *)
+(* Auxiliary for Corollaries 6.1-6.2. *)
 lemma heaviside_measurable: "heaviside \<in> borel_measurable borel"
 proof -
   have eq: "heaviside = indicat_real {0..}"
@@ -368,7 +368,7 @@ proof -
   then show ?thesis unfolding eq .
 qed
 
-(* Auxiliary for Corollaries 6.1-6.2; not separately numbered. *)
+(* Auxiliary for Corollaries 6.1-6.2. *)
 lemma heaviside_not_continuous: "\<not> continuous_on UNIV heaviside"
 proof
   assume c: "continuous_on UNIV heaviside"

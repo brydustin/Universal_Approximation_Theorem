@@ -19,7 +19,7 @@ definition Dh :: "real \<Rightarrow> (real \<Rightarrow> real) \<Rightarrow> rea
 subsection \<open>The Pascal step\<close>
 
 text \<open>The binomial identity behind the recurrence of (4.2).\<close>
-(* Auxiliary for estimate (4.4) in the proof of Theorem 4.1; not separately numbered. *)
+(* Auxiliary for estimate (4.4) in the proof of Theorem 4.1. *)
 lemma binom_pascal_sum:
   fixes P :: "nat \<Rightarrow> real" and j :: nat
   shows "(\<Sum>v\<in>{0..j}. real (j choose v) * P v) + (\<Sum>v\<in>{0..j}. real (j choose v) * P (Suc v))
@@ -61,7 +61,7 @@ qed
 subsection \<open>The forward difference is an iterated difference quotient\<close>
 
 text \<open>The forward difference of (4.2) as an iterate of \<^const>\<open>Dh\<close>.\<close>
-(* Auxiliary for estimate (4.4) in the proof of Theorem 4.1; not separately numbered. *)
+(* Auxiliary for estimate (4.4) in the proof of Theorem 4.1. *)
 lemma Dh_iterate_sum:
   fixes h :: real and g :: "real \<Rightarrow> real" and j :: nat
   assumes h_pos: "0 < h"
@@ -135,15 +135,15 @@ text \<open>
 definition Ush :: "real \<Rightarrow> real set \<Rightarrow> real set" where
   "Ush h U = U \<inter> {t. t + h \<in> U}"
 
-(* Auxiliary for estimate (4.4) in the proof of Theorem 4.1; not separately numbered. *)
+(* Auxiliary for estimate (4.4) in the proof of Theorem 4.1. *)
 lemma Ush_mem: "t \<in> Ush h U \<Longrightarrow> t \<in> U"
   unfolding Ush_def by blast
 
-(* Auxiliary for estimate (4.4) in the proof of Theorem 4.1; not separately numbered. *)
+(* Auxiliary for estimate (4.4) in the proof of Theorem 4.1. *)
 lemma Ush_shift: "t \<in> Ush h U \<Longrightarrow> t + h \<in> U"
   unfolding Ush_def by blast
 
-(* Auxiliary for estimate (4.4) in the proof of Theorem 4.1; not separately numbered. *)
+(* Auxiliary for estimate (4.4) in the proof of Theorem 4.1. *)
 lemma Ush_open:
   assumes U_open: "open U"
   shows "open (Ush h U)"
@@ -157,7 +157,7 @@ proof -
 qed
 
 text \<open>\<open>(D\<^sub>h g)' = D\<^sub>h (g')\<close>.\<close>
-(* Auxiliary for estimate (4.4) in the proof of Theorem 4.1; not separately numbered. *)
+(* Auxiliary for estimate (4.4) in the proof of Theorem 4.1. *)
 lemma Dh_has_derivative:
   fixes g g' :: "real \<Rightarrow> real" and h t :: real
   assumes h_nz: "h \<noteq> 0"
@@ -177,7 +177,7 @@ proof -
     unfolding fun_eq Dh_def by simp
 qed
 
-(* Auxiliary for estimate (4.4) in the proof of Theorem 4.1; not separately numbered. *)
+(* Auxiliary for estimate (4.4) in the proof of Theorem 4.1. *)
 lemma deriv_Dh:
   fixes g :: "real \<Rightarrow> real" and h t :: real
   assumes h_nz: "h \<noteq> 0"
@@ -190,7 +190,7 @@ text \<open>
   The iterated form. The hypothesis is the chain of derivatives rather than
   \<^const>\<open>C_k_on\<close>, because the chain for \<open>D\<^sub>h f\<close> follows from the chain for \<open>f\<close>.
 \<close>
-(* Auxiliary for estimate (4.4) in the proof of Theorem 4.1; not separately numbered. *)
+(* Auxiliary for estimate (4.4) in the proof of Theorem 4.1. *)
 lemma higher_deriv_Dh:
   fixes g :: "real \<Rightarrow> real" and h :: real and k m :: nat
   assumes h_nz: "h \<noteq> 0"
@@ -231,7 +231,7 @@ qed
 
 subsection \<open>The mean value theorem for the one-step quotient\<close>
 
-(* Auxiliary for estimate (4.4) in the proof of Theorem 4.1; not separately numbered. *)
+(* Auxiliary for estimate (4.4) in the proof of Theorem 4.1. *)
 lemma Dh_mvt:
   fixes g g' :: "real \<Rightarrow> real" and h x :: real
   assumes h_pos: "0 < h"
@@ -251,7 +251,7 @@ proof -
   finally show ?thesis using z_lo z_hi by blast
 qed
 
-(* Auxiliary for estimate (4.4) in the proof of Theorem 4.1; not separately numbered. *)
+(* Auxiliary for estimate (4.4) in the proof of Theorem 4.1. *)
 lemma Dh_abs_bound:
   fixes g g' :: "real \<Rightarrow> real" and h x M :: real
   assumes h_pos: "0 < h"
@@ -270,7 +270,7 @@ subsection \<open>Equation (4.4) for general \<open>j\<close>\<close>
 text \<open>
   The induction on \<open>j\<close>, applied to \<open>D\<^sub>h f\<close> on the domain \<^const>\<open>Ush\<close>.
 \<close>
-(* Auxiliary for estimate (4.4) in the proof of Theorem 4.1; not separately numbered. *)
+(* Auxiliary for estimate (4.4) in the proof of Theorem 4.1. *)
 lemma Dh_iterate_error_all:
   fixes h :: real and j :: nat
   assumes h_pos: "0 < h"
@@ -483,7 +483,7 @@ next
 qed
 
 text \<open>The same estimate under \<^const>\<open>C_k_on\<close>.\<close>
-(* Auxiliary for estimate (4.4) in the proof of Theorem 4.1; not separately numbered. *)
+(* Auxiliary for estimate (4.4) in the proof of Theorem 4.1. *)
 corollary Dh_iterate_error:
   fixes f :: "real \<Rightarrow> real" and h M x :: real and j :: nat and U :: "real set"
   assumes h_pos: "0 < h"
@@ -505,7 +505,7 @@ subsection \<open>Equation (4.4) in the paper's own notation\<close>
 text \<open>
   On a uniform partition, \<^const>\<open>forward_diff\<close> is the iterate of \<^const>\<open>Dh\<close> at \<open>x\<^sub>k\<close>.
 \<close>
-(* Auxiliary for estimate (4.4) in the proof of Theorem 4.1; not separately numbered. *)
+(* Auxiliary for estimate (4.4) in the proof of Theorem 4.1. *)
 lemma forward_diff_eq_Dh:
   fixes a b h :: real and N j k :: nat and xs :: "real list" and f :: "real \<Rightarrow> real"
   assumes h_def: "h = (b - a) / real N"

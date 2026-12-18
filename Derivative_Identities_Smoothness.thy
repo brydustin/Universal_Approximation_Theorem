@@ -8,10 +8,87 @@ begin
              https://analyticphysics.com/Mathematical%20Methods/Multiple%20Derivatives%20of%20the%20Sigmoid%20Function.htm *)
 
 text \<open>
-  The \<open>n\<close>-th derivative of the logistic function in closed form, due to Minai and
-  Williams~\cite{MINAI1993845}, by induction on \<open>n\<close> with the recurrence of the Stirling numbers of
+  \<^bold>\<open>A side theory.\<close> No approximation theorem depends on it, and only the capstone
+  theory \<open>Sigmoid_Universal_Approximation\<close> imports it. It can be skipped.
+
+  The first derivative of the logistic function and its bounds, and the \<open>n\<close>-th derivative
+  in closed form, due to Minai and Williams~\cite{MINAI1993845}, by induction on \<open>n\<close> with the recurrence of the Stirling numbers of
   the second kind.
 \<close>
+
+subsection \<open>The first derivative\<close>
+
+lemma sigmoid_differentiable: 
+  "(\<lambda>x::real. sigmoid x) differentiable_on UNIV"
+proof -
+  have "\<forall>x::real. sigmoid differentiable (at x)"
+  proof 
+    fix x :: real
+    have num_diff: "(\<lambda>x. exp x) differentiable (at x)"
+      by (simp only: field_differentiable_imp_differentiable field_differentiable_within_exp)
+    have denom_diff: "(\<lambda>x. 1 + exp x) differentiable (at x)"
+      by (simp add: num_diff)
+    hence "(\<lambda>x. exp x / (1 + exp x)) differentiable (at x)"
+      by (simp add: add_nonneg_eq_0_iff num_diff)
+    thus "sigmoid differentiable (at x)"
+      unfolding sigmoid_def by simp
+  qed
+  thus ?thesis
+    by (simp add: differentiable_on_def)
+qed
+
+lemma sigmoid_differentiable':
+ "sigmoid field_differentiable at (x::real)"
+  using DERIV_deriv_iff_field_differentiable DERIV_deriv_iff_real_differentiable 
+        differentiable_on_def sigmoid_differentiable by blast
+
+
+lemma sigmoid_derivative:
+  shows "deriv sigmoid (x::real) = sigmoid x * (1 - sigmoid x)"
+  unfolding sigmoid_def
+proof -    
+  (* The three side conditions of deriv_divide, named. *)
+  have "deriv (\<lambda>x. exp x /(1 + exp x)) x = (deriv (\<lambda>x. exp x) x * (\<lambda>x. 1 + exp x) x - (\<lambda>x. exp x) x * deriv (\<lambda>x. 1 + exp x) x) / ((\<lambda>x. 1 + exp x) x)\<^sup>2"
+  proof (rule deriv_divide)
+    show "(\<lambda>x. exp x) field_differentiable at x"
+      by (rule field_differentiable_within_exp)
+    show "(\<lambda>x. 1 + exp x) field_differentiable at x"
+      by (intro field_differentiable_add field_differentiable_const field_differentiable_within_exp)
+    show "(\<lambda>x. 1 + exp x) x \<noteq> 0"
+      using add_pos_pos[OF zero_less_one exp_gt_zero[of x]] by simp
+  qed
+  also have "... = ((exp x) * (1 + exp x) -(exp x)* (deriv (\<lambda>w. ((\<lambda>v. 1)w + (\<lambda> u. exp u)w)) x)) / (1 + exp x)\<^sup>2"
+    by (simp add: DERIV_imp_deriv)
+  also have "... = ((exp x) * (1 + exp x) -(exp x) * (deriv (\<lambda>v. 1) x  + deriv (\<lambda> u. exp u) x)) / (1 + exp x)\<^sup>2"
+    by (subst deriv_add, simp, simp only: field_differentiable_within_exp, auto)
+  also have "... = ((exp x) * (1 + exp x) -(exp x)  * (exp x)) / (1 + exp x)\<^sup>2"
+    by (simp add: DERIV_imp_deriv)
+  also have "... = (exp x + (exp x)\<^sup>2 -(exp x)\<^sup>2) / (1 + exp x)\<^sup>2"
+    by (simp add: ring_class.ring_distribs(1))  
+  also have "... = (exp x / (1 + exp x))*(1 / (1 + exp x))"
+    by (simp add: power2_eq_square)
+  also have "... = exp x / (1 + exp x)*(1 - exp x / (1 + exp x))"
+    by (simp add: add_divide_eq_if_simps(4))
+  finally show "deriv (\<lambda>x. exp x / (1 + exp x)) x = exp x / (1 + exp x) * (1 - exp x / (1 + exp x))".  
+qed
+
+lemma  sigmoid_derivative': 
+  "(sigmoid has_real_derivative (sigmoid x * (1 - sigmoid x))) (at (x::real))"
+  by (metis field_differentiable_derivI sigmoid_derivative sigmoid_differentiable')
+
+lemma sigmoid_positive_derivative:
+"deriv sigmoid (x::real) > 0"
+  by (simp add: sigmoid_derivative sigmoid_range)
+
+corollary sigmoid_derivative_range:
+  "0 < deriv sigmoid (x::real) \<and> deriv sigmoid x \<le> 1/4"
+proof -
+  have "sigmoid x * (1 - sigmoid x) \<le> 1/4"
+    using zero_le_power2[of "sigmoid x - 1/2"] by (simp add: power2_eq_square algebra_simps)
+  then show ?thesis using sigmoid_positive_derivative[of x] by (simp add: sigmoid_derivative)
+qed
+
+subsection \<open>Derivatives of all orders\<close>
 
 (* Auxiliary for the derivative formula: summation by parts for the powers of s. *)
 lemma power_sum_shift:
@@ -21,7 +98,6 @@ lemma power_sum_shift:
          - real (N + 1) * c (N + 1) * s ^ (N + 1)"
   by (induction N) (simp_all add: algebra_simps)
 
-(* Supplementary logistic derivative identity for Section 6; no separate paper label. *)
 theorem nth_derivative_sigmoid:
   "\<And>x::real. (deriv ^^ n) sigmoid x =
     (\<Sum>k = 1..n+1. (-1)^(k+1) * fact (k - 1) * Stirling (n+1) k * (sigmoid x)^k)"
@@ -73,7 +149,6 @@ next
   finally show ?case unfolding d_def s_def by simp
 qed
 
-(* Supplementary logistic derivative identity for Section 6; no separate paper label. *)
 corollary nth_derivative_sigmoid_differentiable:
   "(deriv ^^ n) sigmoid differentiable (at (x::real))"
 proof -
@@ -100,7 +175,6 @@ definition smooth_on :: "(real \<Rightarrow> real) \<Rightarrow> real set \<Righ
 text \<open>
   Smoothness from the derivative formula; \<open>Sigmoid_Analytic\<close> proves it independently.
 \<close>
-(* Supplementary logistic derivative identity for Section 6; no separate paper label. *)
 corollary smooth_sigmoid:
   "smooth_on sigmoid UNIV"
   unfolding smooth_on_def

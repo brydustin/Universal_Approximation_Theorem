@@ -22,7 +22,7 @@ definition Lp_norm :: "real \<Rightarrow> real \<Rightarrow> real \<Rightarrow> 
       else undefined)"
 
 text \<open>On integrable arguments \<^const>\<open>Lp_norm\<close> is the integral formula.\<close>
-(* Auxiliary for Theorem 3.1; not separately numbered. *)
+(* Auxiliary for Theorem 3.1. *)
 lemma Lp_norm_integrable_eq:
   fixes g :: "real \<Rightarrow> real"
   assumes g_int: "integrable (lebesgue_on {a..b}) (\<lambda>x. \<bar>g x\<bar> powr p)"
@@ -39,7 +39,7 @@ lemma G_network_measurable:
   shows "G_network \<sigma> f a b N w \<in> borel_measurable borel"
   unfolding G_network_def using meas by measurable
 
-(* Auxiliary for Theorem 3.1; not separately numbered. *)
+(* Auxiliary for Theorem 3.1. *)
 lemma sigma_shift_measurable:
   fixes \<sigma> :: "real \<Rightarrow> real" and w t :: real
   assumes meas_sigmoidal: "\<sigma> \<in> borel_measurable borel"
@@ -51,7 +51,7 @@ proof -
 qed
 
 text \<open>The real-valued form of Theorem 3.1, used in the proof of Theorem 3.2.\<close>
-(* Auxiliary for Theorem 3.1; not separately numbered. *)
+(* Auxiliary for Theorem 3.1. *)
 lemma sigmoidal_Lp_approximation_real:
   assumes sigmoidal_function: "sigmoidal \<sigma>"
   assumes bounded_sigmoidal: "bounded_function \<sigma>"
@@ -236,7 +236,7 @@ text \<open>
   \<^const>\<open>Lp_norm\<close> and \<^const>\<open>Lp_enorm\<close> agree on integrable arguments.
 \<close>
 
-(* Auxiliary for Theorem 3.1; not separately numbered. *)
+(* Auxiliary for Theorem 3.1. *)
 lemma Lp_enorm_eq_Lp_norm:
   fixes h :: "real \<Rightarrow> real"
   assumes h_int: "integrable (lebesgue_on {a..b}) (\<lambda>x. \<bar>h x\<bar> powr p)"
